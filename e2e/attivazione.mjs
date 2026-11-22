@@ -68,7 +68,7 @@ async function invita(R, ruolo, nome, email, n) {
 async function accetta(nome, email, tag) {
   const D = await device(tag);
   await D.page.goto(posta(email, /https?:\/\/\S+\?invito=[A-Za-z0-9_-]{43}/));
-  await D.page.getByRole('heading', { name: 'Rosa Bianchi ti ha scelto' }).waitFor();
+  await D.page.getByRole('heading', { name: /^Rosa Bianchi (ti chiede di essere|ha pensato a te)/ }).waitFor();
   await creaCassaforte(D.page, nome, email);
   await D.page.getByRole('button', { name: 'Accetta' }).click();
   await D.page.getByText('Hai accettato').waitFor();

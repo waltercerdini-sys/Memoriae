@@ -78,7 +78,7 @@ const link = mail.text.match(/https?:\/\/\S+\?invito=[A-Za-z0-9_-]{43}/)[0];
 step(`invito letto dalla posta di sviluppo: ${mail.subject}`);
 const A = await device('anna');
 await A.page.goto(link);
-await A.page.getByRole('heading', { name: 'Rosa Bianchi ti ha scelto' }).waitFor();
+await A.page.getByRole('heading', { name: /^Rosa Bianchi (ti chiede di essere|ha pensato a te)/ }).waitFor();
 await A.shot('01-invito');
 await creaCassaforte(A.page, 'Anna Verdi', emailAnna);
 await A.page.getByRole('button', { name: 'Accetta' }).click();
@@ -126,7 +126,7 @@ await R.page.getByText("Questo invito l'hai mandato tu, a Marco Neri").waitFor()
 await R.page.getByText('Su questo dispositivo è aperta la cassaforte di').waitFor();
 await R.shot('06-invito-su-altro-dispositivo');
 await R.page.getByRole('button', { name: 'Non sono Rosa Bianchi: esci e continua' }).click();
-await R.page.getByRole('heading', { name: 'Rosa Bianchi ti ha scelto' }).waitFor();
+await R.page.getByRole('heading', { name: /^Rosa Bianchi (ti chiede di essere|ha pensato a te)/ }).waitFor();
 await R.page.getByRole('button', { name: 'Crea la tua cassaforte' }).waitFor();
 step('link d\'invito su un dispositivo già usato: messaggio chiaro, «Esci» porta al nuovo utente');
 

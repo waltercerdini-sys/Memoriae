@@ -1,3 +1,4 @@
+import { spiegazioneInvito, titoloInvito } from './invitoTesti';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type Caso, type Fornitore, type StatoPiano, type Persona, type Ruolo, type TipoVoce, type Utente } from './api';
 import { Controllo } from './Controllo';
@@ -495,11 +496,8 @@ export function Inventario({
       )}
       {invito && invito.proprietario !== utente.nome && (
         <div className="riquadro evidenza">
-          <h2>{invito.proprietario} ti ha scelto</h2>
-          <p>
-            {invito.proprietario} vorrebbe che tu fossi {invito.ruolo === 'destinatario' ? 'destinatario' : 'persona di fiducia'} nella sua
-            cassaforte. Non vedrai nulla del contenuto finché non sarà necessario.
-          </p>
+          <h2>{titoloInvito(invito.proprietario, invito.ruolo)}</h2>
+          <p>{spiegazioneInvito(invito.proprietario, invito.ruolo)}</p>
           <button className="primario" onClick={() => rispondiInvito(true)}>
             Accetta
           </button>

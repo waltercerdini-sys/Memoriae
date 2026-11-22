@@ -182,11 +182,18 @@ export async function personRoutes(app: FastifyInstance, opts: PersonRouteOption
     const ruolo = isFiduciary(found.person.role) ? 'persona di fiducia' : 'destinatario';
     await mailer.send({
       to: found.person.email,
-      subject: `${owner.name} ti ha scelto su MEMORIAE`,
+      subject:
+        ruolo === 'destinatario'
+          ? `${owner.name} ha pensato a te per ricordi e documenti`
+          : `${owner.name} ti chiede di essere una sua persona di fiducia`,
       text:
-        `Ciao ${found.person.name},\n${owner.name} ti ha indicato come ${ruolo} nella sua cassaforte digitale MEMORIAE.\n` +
-        `Per accettare apri questo collegamento entro 14 giorni:\n${appOrigin}/?invito=${token}\n\n` +
-        `Non vedrai nulla del contenuto finché non sarà necessario.`,
+        `Ciao ${found.person.name},\n\n` +
+        (ruolo === 'destinatario'
+          ? `${owner.name} usa MEMORIAE per mettere in ordine la sua vita digitale e ha pensato a te: un giorno potrai ricevere, in modo sicuro, le foto, le lettere o i documenti che ha scelto per te.\n`
+          : `${owner.name} usa MEMORIAE per mettere in ordine la sua vita digitale e ti chiede di essere una sua persona di fiducia: se un giorno servirà, potrai aiutare la sua famiglia a trovare conti, abbonamenti e documenti.\n`) +
+        `Oggi non vedi nulla del contenuto e non devi fare niente.\n\n` +
+        `Per accettare apri questo collegamento entro 14 giorni (ti servirà un accesso a MEMORIAE, che crei in un minuto con il telefono, senza password):\n${appOrigin}/?invito=${token}\n\n` +
+        `Il collegamento è solo per te: non inoltrarlo.`,
     });
     await db.insert(auditLog).values({ actor: owner.id, action: 'invito-inviato', vaultId: found.vault.id, details: { persona: p.data.id } });
     return { ok: true };

@@ -1,3 +1,4 @@
+import { spiegazioneInvito, titoloInvito } from './invitoTesti';
 import { useEffect, useState } from 'react';
 import { NOME_PIANO, pianoScelto } from './pianoScelto';
 import { api, ApiError, type Utente } from './api';
@@ -231,10 +232,11 @@ export function App() {
         )}
         {invito && !utente && s.nome !== 'inventario' && (
           <div className="riquadro evidenza">
-            <h2>{invito.proprietario} ti ha scelto</h2>
+            <h2>{titoloInvito(invito.proprietario, invito.ruolo)}</h2>
+            <p>{spiegazioneInvito(invito.proprietario, invito.ruolo)}</p>
             <p>
-              Per accettare serve una tua cassaforte MEMORIAE: è lì che riceverai, in modo sicuro, ciò che {invito.proprietario} ti
-              affiderà. Creala o accedi: subito dopo potrai accettare.
+              Per accettare ti serve un tuo accesso a MEMORIAE: lo crei in un minuto con il telefono, senza password. Se ce l'hai già,
+              accedi.
             </p>
           </div>
         )}
