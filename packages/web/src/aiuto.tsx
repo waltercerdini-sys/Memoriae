@@ -159,7 +159,7 @@ export const AIUTO: Record<PaginaAiuto, TestoAiuto> = {
     titolo: 'Trova tutto',
     quiPuoi: 'Preparare in pochi minuti l\'elenco dei tuoi account, partendo dal file delle password salvate nel browser. Le password non vengono mai lette né salvate.',
     passi: () => [
-      'Segui le istruzioni per il tuo browser (Safari, Chrome o Firefox) e salva il file.',
+      'Scegli il tuo dispositivo (Mac, PC Windows, iPhone, Android) e segui i passi del programma dove hai le password.',
       'Carica il file qui: MEMORIAE tiene solo il nome dei siti.',
       'Scegli quali account aggiungere, poi cancella il file dal computer.',
     ],

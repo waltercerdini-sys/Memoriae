@@ -3,50 +3,128 @@ import type { Fornitore } from './api';
 import { NOME_CATEGORIA, totaleAnnuo, trovaAccount, type AccountTrovato, type Categoria, type EsitoLettura } from './elencoPassword';
 import { aggiungiVoce, type Voce } from './vault';
 
-type Fonte = 'apple' | 'chrome' | 'firefox' | 'bitwarden' | 'altro';
+export type Fonte = 'mac' | 'windows' | 'iphone' | 'android' | 'altro';
 
-const FONTI: { id: Fonte; nome: string; passi: string[] }[] = [
+type Gruppo = { titolo: string; passi: string[] };
+
+/** Istruzioni per dispositivo: dentro ogni dispositivo, una lista di passi per ciascun programma. */
+export const FONTI: { id: Fonte; nome: string; gruppi: Gruppo[] }[] = [
   {
-    id: 'apple',
-    nome: 'Safari, Mac o iPhone',
-    passi: [
-      'Sul Mac apri l\'app Password (Comando ⌘ + Spazio, scrivi «Password»). Da Safari: Safari › Impostazioni › Password.',
-      'Menu File › Esporta tutte le password in un file…',
-      'Conferma con la password del Mac e salva il file sulla Scrivania.',
-      'Contiene le password di Safari, iPhone e iPad, non quelle di Chrome o Firefox.',
+    id: 'mac',
+    nome: 'Mac',
+    gruppi: [
+      {
+        titolo: 'Password salvate in Safari (anche quelle di iPhone e iPad)',
+        passi: [
+          'Apri l\'app Password: premi Comando ⌘ + barra spaziatrice, scrivi «Password» e premi Invio.',
+          'In alto, nel menu File, scegli «Esporta tutte le password in un file…».',
+          'Conferma con la password del Mac e salva il file sulla Scrivania.',
+        ],
+      },
+      {
+        titolo: 'Password salvate in Chrome',
+        passi: [
+          'In Chrome tocca i tre puntini ⋮ in alto a destra › «Password e compilazione automatica» › «Gestore delle password di Google».',
+          'A sinistra tocca «Impostazioni», poi «Esporta password» › «Scarica file».',
+          'Conferma con la password del Mac: il file «Chrome Passwords.csv» finisce nella cartella Download.',
+        ],
+      },
     ],
   },
   {
-    id: 'chrome',
-    nome: 'Chrome o Edge',
-    passi: [
-      'Scrivi nella barra degli indirizzi di Chrome: chrome://password-manager/settings e premi Invio.',
-      'Tocca «Esporta password», poi «Scarica file».',
-      'Conferma con la password del Mac: il file «Chrome Passwords.csv» finisce nella cartella Download.',
+    id: 'windows',
+    nome: 'PC Windows',
+    gruppi: [
+      {
+        titolo: 'Password salvate in Chrome',
+        passi: [
+          'In Chrome tocca i tre puntini ⋮ in alto a destra › «Password e compilazione automatica» › «Gestore delle password di Google».',
+          'A sinistra tocca «Impostazioni», poi «Esporta password» › «Scarica file».',
+          'Conferma con il PIN o la password di Windows: il file «Chrome Passwords.csv» finisce nella cartella Download.',
+        ],
+      },
+      {
+        titolo: 'Password salvate in Edge',
+        passi: [
+          'In Edge tocca i tre puntini ⋯ in alto a destra › «Impostazioni» › «Profili» › «Password».',
+          'Accanto a «Password salvate» tocca i tre puntini ⋯ › «Esporta password».',
+          'Conferma con il PIN o la password di Windows e salva il file nella cartella Download.',
+        ],
+      },
     ],
   },
   {
-    id: 'firefox',
-    nome: 'Firefox',
-    passi: ['Scrivi about:logins nella barra degli indirizzi e premi Invio.', 'Menu ⋯ in alto a destra › Esporta credenziali.', 'Conferma e salva il file «logins.csv».'],
+    id: 'iphone',
+    nome: 'iPhone o iPad',
+    gruppi: [
+      {
+        titolo: 'Password salvate in Chrome',
+        passi: [
+          'In Chrome tocca i tre puntini ⋯ in basso › «Gestore delle password».',
+          'Tocca l\'ingranaggio ⚙ in alto › «Esporta password» e conferma con il viso o il codice.',
+          'Scegli «Salva in File» › «Sul mio iPhone» › «Salva». Poi qui sotto scegli quel file.',
+        ],
+      },
+      {
+        titolo: 'Password salvate in Safari',
+        passi: [
+          'Dall\'iPhone non si possono esportare. Se hai un Mac con lo stesso account Apple, scegli la scheda «Mac»: le password sono le stesse.',
+          'Se non hai un Mac, salta questo passo e aggiungi le voci a mano.',
+        ],
+      },
+    ],
   },
   {
-    id: 'bitwarden',
-    nome: 'Bitwarden',
-    passi: ['Apri la cassaforte web di Bitwarden › Strumenti › Esporta cassaforte.', 'Formato: .csv › Conferma il formato.', 'Salva il file.'],
+    id: 'android',
+    nome: 'Android',
+    gruppi: [
+      {
+        titolo: 'Password salvate in Chrome o in Google',
+        passi: [
+          'In Chrome tocca i tre puntini ⋮ in alto a destra › «Gestore delle password».',
+          'Tocca l\'ingranaggio ⚙ in alto › «Esporta password» e conferma con l\'impronta o il PIN.',
+          'Salva il file nella cartella Download. Poi qui sotto scegli quel file.',
+        ],
+      },
+    ],
   },
   {
     id: 'altro',
-    nome: 'Altro',
-    passi: ['Quasi tutti i gestori di password sanno esportare un file .csv (cerca «Esporta» nelle impostazioni).', 'Basta che contenga una colonna con i siti (URL).'],
+    nome: 'Altri programmi',
+    gruppi: [
+      {
+        titolo: 'Firefox',
+        passi: ['Scrivi about:logins nella barra degli indirizzi e premi Invio.', 'Menu ⋯ in alto a destra › «Esporta credenziali».', 'Conferma e salva il file «logins.csv».'],
+      },
+      {
+        titolo: 'Bitwarden',
+        passi: ['Apri la cassaforte web di Bitwarden › «Strumenti» › «Esporta cassaforte».', 'Formato: .csv › «Conferma formato».', 'Salva il file.'],
+      },
+      {
+        titolo: 'Un altro gestore di password',
+        passi: ['Quasi tutti sanno esportare un file .csv: cerca «Esporta» nelle impostazioni.', 'Basta che contenga una colonna con i siti (URL).'],
+      },
+    ],
   },
 ];
+
+/** Il dispositivo da cui si sta guardando la pagina, per aprire subito la scheda giusta. */
+export function dispositivoAttuale(ua: string, toccoMultiplo = 0): Fonte {
+  if (/iPhone|iPad|iPod/.test(ua)) return 'iphone';
+  if (/Android/.test(ua)) return 'android';
+  if (/Windows/.test(ua)) return 'windows';
+  // iPadOS si presenta come Mac: lo riconosce lo schermo a sfioramento.
+  if (/Macintosh|Mac OS X/.test(ua)) return toccoMultiplo > 1 ? 'iphone' : 'mac';
+  return 'altro';
+}
 
 const chf = (n: number) => `CHF ${n.toLocaleString('de-CH')}`;
 
 /** «Trova tutto»: dall'elenco delle password all'inventario, in pochi minuti. */
 export function TrovaTutto(p: { vaultKey: Uint8Array; fornitori: Fornitore[]; voci: Voce[]; onFatto: (aggiunte: number) => Promise<void>; onAnnulla: () => void }) {
-  const [fonte, setFonte] = useState<Fonte>('apple');
+  const [fonte, setFonte] = useState<Fonte>(() =>
+    typeof navigator === 'undefined' ? 'mac' : dispositivoAttuale(navigator.userAgent, navigator.maxTouchPoints ?? 0),
+  );
   const [esito, setEsito] = useState<EsitoLettura | null>(null);
   const [scelti, setScelti] = useState<Set<string>>(new Set());
   const [importi, setImporti] = useState<Record<string, string>>({});
@@ -92,6 +170,7 @@ export function TrovaTutto(p: { vaultKey: Uint8Array; fornitori: Fornitore[]; vo
           </p>
         </div>
         <h2>1. Esporta l'elenco delle password</h2>
+        <p>Che cosa usi? Abbiamo già scelto il dispositivo da cui stai guardando: cambialo se le password sono altrove.</p>
         <div className="schede" role="tablist">
           {FONTI.map((x) => (
             <button key={x.id} role="tab" aria-selected={fonte === x.id} className={fonte === x.id ? 'attiva' : ''} onClick={() => setFonte(x.id)}>
@@ -99,11 +178,16 @@ export function TrovaTutto(p: { vaultKey: Uint8Array; fornitori: Fornitore[]; vo
             </button>
           ))}
         </div>
-        <ol>
-          {f.passi.map((x) => (
-            <li key={x}>{x}</li>
-          ))}
-        </ol>
+        {f.gruppi.map((g) => (
+          <div key={g.titolo}>
+            <h3>{g.titolo}</h3>
+            <ol>
+              {g.passi.map((x) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ol>
+          </div>
+        ))}
         <h2>2. Scegli il file</h2>
         <label className="zona-file">
           <span>Scegli il file esportato (.csv)</span>
