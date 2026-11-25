@@ -1024,3 +1024,13 @@ label.carica-file:focus-within {
   outline: 3px solid var(--accento);
   outline-offset: 2px;
 }
+
+/* Passkey: dove salvarla. */
+.dove-passkey p { margin: 0.4rem 0; }
+.dove-passkey details { margin-top: 0.4rem; }
+.dove-passkey summary { cursor: pointer; color: var(--accento); font-weight: 600; }
+
+/* Invito gentile ad attivare MEMORIAE durante la prova. */
+.invito-attivare { display: flex; flex-direction: column; gap: 0.6rem; }
+.invito-attivare p { margin: 0; }
+.invito-attivare .azioni { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }

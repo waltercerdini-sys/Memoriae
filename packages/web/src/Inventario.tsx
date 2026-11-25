@@ -4,7 +4,7 @@ import { api, type Caso, type Fornitore, type StatoPiano, type Persona, type Ruo
 import { Controllo } from './Controllo';
 import { Fiducia, statoCaso } from './Fiducia';
 import { Operatore } from './Operatore';
-import { Piano, RigaPiano } from './Piano';
+import { InvitoAttivare, Piano, RigaPiano } from './Piano';
 import { calcolaProntezza, statoVoce, type Prontezza } from './prontezza';
 import { SchedaFornitore } from './SchedaFornitore';
 import { SchedaErede } from './SchedaErede';
@@ -62,7 +62,10 @@ export function Inventario({
   const [operatore, setOperatore] = useState<{ prova: boolean } | null>(null);
   const [mieiCasi, setMieiCasi] = useState<Caso[]>([]);
   const [stato, setStato] = useState<StatoRilascio | null>(null);
-  const [scheda, setScheda] = useState<'voci' | 'ricordi' | 'persone' | 'controllo' | 'altri' | 'operatore'>('voci');
+  // Dal collegamento «rinnova» nell'e-mail alle persone di fiducia si apre subito «Per gli altri».
+  const [scheda, setScheda] = useState<'voci' | 'ricordi' | 'persone' | 'controllo' | 'altri' | 'operatore'>(() =>
+    new URLSearchParams(window.location.search).has('rinnova') ? 'altri' : 'voci',
+  );
   const [vista, setVista] = useState<{ tipo: 'elenco' } | { tipo: 'nuova' } | { tipo: 'dettaglio'; id: string } | { tipo: 'piano' } | { tipo: 'trova' } | { tipo: 'lettera' } | { tipo: 'anteprima'; id: string | null } | { tipo: 'fascicolo' } | { tipo: 'ricordi' } | { tipo: 'carta' }>({ tipo: 'elenco' });
 
   // Il tasto «indietro» del browser torna alla schermata precedente dentro MEMORIAE invece di uscire.
@@ -470,6 +473,13 @@ export function Inventario({
     <section className="passo larga">
       <h1>La cassaforte di {utente.nome.split(' ')[0]}</h1>
       <RigaPiano st={piano} onApri={() => setVista({ tipo: 'piano' })} />
+      <InvitoAttivare
+        st={piano}
+        voci={voci ? voci.filter((v) => v.tipo !== 'lettera' && v.tipo !== 'ricordo').length : 0}
+        persone={persone.length}
+        lettere={lettere.length}
+        onApri={() => setVista({ tipo: 'piano' })}
+      />
       {prontezza && <BarraProntezza p={prontezza} />}
       {prontezza?.avvisi.map((a) => (
         <div key={a.azione} className="riquadro avviso-azione">

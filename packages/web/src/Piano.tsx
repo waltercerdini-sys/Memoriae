@@ -11,9 +11,11 @@ export function RigaPiano({ st, onApri }: { st: StatoPiano | null; onApri: () =>
   const testo =
     st.stato === 'prova'
       ? `Prova gratuita: ancora ${giorni(st.provaFinoAl)} giorni.`
-      : st.stato === 'scaduto'
-        ? 'La prova è finita: ciò che hai preparato resta valido, ma per aggiungere o modificare serve un piano.'
-        : st.stato === 'in-ritardo'
+      : st.stato === 'grazia'
+        ? `Piano scaduto: la protezione resta attiva fino al ${data(st.graziaFinoAl!)}. Per aggiungere o modificare serve un piano.`
+        : st.stato === 'scaduto'
+          ? 'Piano scaduto: le tue persone di fiducia non possono più chiedere l\'apertura.'
+          : st.stato === 'in-ritardo'
           ? 'Il rinnovo non è andato a buon fine: aggiorna il metodo di pagamento.'
           : st.copertoDa
             ? `Incluso nel piano Famiglia di ${st.copertoDa}.`
@@ -21,12 +23,89 @@ export function RigaPiano({ st, onApri }: { st: StatoPiano | null; onApri: () =>
               ? `Piano ${st.piano === 'famiglia' ? 'Famiglia' : 'Essenziale'} attivo.`
               : `Piano valido fino al ${data(st.validoFinoAl!)}, senza rinnovo.`;
   return (
-    <p className={st.stato === 'scaduto' || st.stato === 'in-ritardo' ? 'avviso' : 'tenue'}>
+    <p className={st.stato === 'scaduto' || st.stato === 'grazia' || st.stato === 'in-ritardo' ? 'avviso' : 'tenue'}>
       {testo}{' '}
       <button className="link" onClick={onApri}>
-        {st.stato === 'prova' || st.stato === 'scaduto' ? 'Scegli un piano' : 'Il tuo piano'}
+        {st.stato === 'prova' ? 'Attiva MEMORIAE' : st.stato === 'scaduto' || st.stato === 'grazia' ? 'Scegli un piano' : 'Il tuo piano'}
       </button>
     </p>
+  );
+}
+
+const CHIAVE_TRAGUARDI = 'memoriae-traguardi-visti';
+const CHIAVE_ULTIMO = 'memoriae-invito-attivare';
+const SETTIMANA = 7 * 86_400_000;
+type Traguardo = 'persona' | 'voci' | 'lettera';
+const leggi = (k: string) => {
+  try {
+    return localStorage.getItem(k);
+  } catch {
+    return null;
+  }
+};
+const scrivi = (k: string, v: string) => {
+  try {
+    localStorage.setItem(k, v);
+  } catch {
+    // Archivio del browser non disponibile: il riquadro tornerà la prossima volta, non è grave.
+  }
+};
+
+/** Quale traguardo festeggiare (il primo non ancora visto), oppure nessuno. */
+export function traguardoDaMostrare(c: { voci: number; persone: number; lettere: number }, visti: string[], ultimo: number | null, ora = Date.now()): Traguardo | null {
+  if (ultimo && ora - ultimo < SETTIMANA) return null; // al massimo un riquadro a settimana
+  const raggiunti: Traguardo[] = [];
+  if (c.persone >= 1) raggiunti.push('persona');
+  if (c.voci >= 5) raggiunti.push('voci');
+  if (c.lettere >= 1) raggiunti.push('lettera');
+  return raggiunti.find((t) => !visti.includes(t)) ?? null;
+}
+
+/**
+ * Durante la prova, dopo un traguardo, un riquadro gentile che propone di attivare MEMORIAE.
+ * Si chiude con un tocco, al massimo uno a settimana, mai mentre si scrive.
+ */
+export function InvitoAttivare(p: { st: StatoPiano | null; voci: number; persone: number; lettere: number; onApri: () => void }) {
+  const [chiuso, setChiuso] = useState(false);
+  const [mostrato] = useState(() => {
+    const visti = (leggi(CHIAVE_TRAGUARDI) ?? '').split(',').filter(Boolean);
+    const u = Number(leggi(CHIAVE_ULTIMO)) || null;
+    return { visti, ultimo: u };
+  });
+  if (!p.st || p.st.stato !== 'prova' || chiuso) return null;
+  const t = traguardoDaMostrare(p, mostrato.visti, mostrato.ultimo);
+  if (!t) return null;
+  const testo =
+    t === 'persona'
+      ? 'Hai scelto la tua prima persona di fiducia.'
+      : t === 'voci'
+        ? `Hai già messo al sicuro ${p.voci} voci.`
+        : 'Hai scritto la tua prima lettera.';
+  const ricorda = () => {
+    scrivi(CHIAVE_TRAGUARDI, [...mostrato.visti, t].join(','));
+    scrivi(CHIAVE_ULTIMO, String(Date.now()));
+    setChiuso(true);
+  };
+  return (
+    <div className="riquadro invito-attivare" role="note">
+      <p>
+        {testo} Quando vuoi, puoi attivare MEMORIAE: i giorni di prova restano tuoi.
+      </p>
+      <div className="azioni">
+        <button
+          className="secondario"
+          onClick={() => {
+            ricorda();
+            p.onApri();
+          }}
+        >
+          Attiva MEMORIAE
+        </button>
+        <button className="link" onClick={ricorda}>
+          Più tardi
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -40,10 +119,16 @@ function StatoGrande({ st, nomePiano }: { st: StatoPiano; nomePiano?: string }) 
     tono = g <= 7 ? 'attenzione' : 'ok';
     titolo = g <= 7 ? `Mancano ${g === 1 ? '1 giorno' : `${g} giorni`} alla fine della prova` : `Prova gratuita: ancora ${g} giorni`;
     sotto = `Fino al ${data(st.provaFinoAl)} · tutte le funzioni · nessun pagamento`;
+  } else if (st.stato === 'grazia') {
+    tono = 'attenzione';
+    titolo = `Protezione attiva fino al ${data(st.graziaFinoAl!)}`;
+    sotto =
+      'Il piano è scaduto: puoi leggere tutto e le tue persone di fiducia restano pronte, ma per aggiungere o modificare serve un piano. ' +
+      'Dopo quella data non potranno più chiedere l\'apertura.';
   } else if (st.stato === 'scaduto') {
     tono = 'fermo';
-    titolo = 'La prova gratuita è finita';
-    sotto = 'Puoi ancora leggere tutto e ciò che hai preparato arriverà a chi deve. Per aggiungere o modificare, scegli un piano.';
+    titolo = 'Il piano è scaduto';
+    sotto = `Le tue persone di fiducia non possono più chiedere l'apertura. Il contenuto verrà cancellato il ${data(st.svuotataIl!)}: scegli un piano per tenerlo.`;
   } else if (st.stato === 'in-ritardo') {
     tono = 'attenzione';
     titolo = 'Il rinnovo non è andato a buon fine';
@@ -127,7 +212,14 @@ export function Piano({ onIndietro }: { onIndietro: () => void }) {
         </button>
       )}
 
-      {!attivo && !st.copertoDa && <h2 className="titolo-piani">{st.stato === 'scaduto' ? 'Scegli un piano per continuare a modificare' : 'Quando vuoi, scegli un piano'}</h2>}
+      {!attivo && !st.copertoDa && (
+        <h2 className="titolo-piani">{st.stato === 'prova' ? 'Quando vuoi, attiva MEMORIAE' : 'Scegli un piano per continuare'}</h2>
+      )}
+      {!attivo && !st.copertoDa && st.stato === 'prova' && (
+        <p className="riquadro evidenza">
+          <strong>Paghi oggi, i giorni di prova restano tuoi:</strong> l'anno pagato parte il {data(st.provaFinoAl)}, quando finisce la prova.
+        </p>
+      )}
       {!attivo &&
         !st.copertoDa &&
         [...offerte].sort((a, b) => Number(b.id === scelto) - Number(a.id === scelto)).map((o) => (
@@ -190,7 +282,7 @@ export function Piano({ onIndietro }: { onIndietro: () => void }) {
 
 /** Solo prove: imita la pagina TWINT del servizio di pagamento. */
 export function PagamentoProva({ id }: { id: string }) {
-  const [info, setInfo] = useState<{ nome: string; chf: number; pagato: boolean } | null>(null);
+  const [info, setInfo] = useState<{ nome: string; chf: number; pagato: boolean; per: string | null } | null>(null);
   const [errore, setErrore] = useState<string | null>(null);
   useEffect(() => {
     api.pagamentoProva(id).then(setInfo).catch((e) => setErrore(e.message));
@@ -203,7 +295,7 @@ export function PagamentoProva({ id }: { id: string }) {
       <h1>
         MEMORIAE {info.nome}: CHF {info.chf}.–
       </h1>
-      <p>Abbonamento annuale.</p>
+      <p>Abbonamento annuale{info.per ? ` per ${info.per}` : ''}.</p>
       <button
         className="primario"
         disabled={info.pagato}

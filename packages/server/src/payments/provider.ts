@@ -19,6 +19,10 @@ export interface CheckoutRequest {
   customerId: string | null;
   successUrl: string;
   cancelUrl: string;
+  /** Pagamento durante la prova: il primo addebito avviene alla fine della prova. */
+  trialEnd?: Date | null;
+  /** Chi paga, se non è l'intestatario (una persona di fiducia che rinnova per lui). */
+  payerUserId?: string | null;
 }
 
 /** Prezzo di una Carta MEMORIAE (NFC), in franchi: venduta a parte, anche come regalo. */
@@ -129,7 +133,8 @@ export class StripeProvider implements PaymentProvider {
   private async post<T>(path: string, params: Record<string, string | number | boolean | undefined>): Promise<T> {
     const res = await this.fetchFn(`https://api.stripe.com/v1/${path}`, {
       method: 'POST',
-      headers: { authorization: `Bearer ${this.cfg.secretKey}`, 'content-type': 'application/x-www-form-urlencoded' },
+      // Versione dell'API con TWINT anche per gli abbonamenti (pagamenti ricorrenti).
+      headers: { authorization: `Bearer ${this.cfg.secretKey}`, 'content-type': 'application/x-www-form-urlencoded', 'stripe-version': '2026-05-27.dahlia' },
       body: form(params),
     });
     const data = (await res.json()) as T & { error?: { message?: string } };
@@ -149,6 +154,11 @@ export class StripeProvider implements PaymentProvider {
       'metadata[piano]': req.plan,
       'subscription_data[metadata][userId]': req.userId,
       'subscription_data[metadata][piano]': req.plan,
+      // Stripe accetta la fine della prova solo se mancano almeno 48 ore; altrimenti si paga subito.
+      ...(req.trialEnd && req.trialEnd.getTime() - Date.now() > 49 * 3600 * 1000
+        ? { 'subscription_data[trial_end]': Math.floor(req.trialEnd.getTime() / 1000) }
+        : {}),
+      ...(req.payerUserId ? { 'metadata[pagatoDa]': req.payerUserId } : {}),
       locale: 'it',
       success_url: req.successUrl,
       cancel_url: req.cancelUrl,

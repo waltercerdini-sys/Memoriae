@@ -9,6 +9,7 @@ import { Recupero } from './Recupero';
 import { PulsanteAiuto, useAiuto, type PaginaAiuto } from './aiuto';
 import { apriConPasskey, apriConPassword, creaCassaforte, metodoPer, type SegretoAccesso } from './vault';
 import { createPasskey, passkeysSupported, prfOnly, usePasskey } from './webauthn';
+import { DoveSalvarePasskey } from './passkeyGuida';
 
 type Schermata =
   | { nome: 'caricamento' }
@@ -349,6 +350,7 @@ function Registrazione(p: { occupato: boolean; onInvia: (nome: string, email: st
         Al passo successivo il dispositivo ti chiederà Face ID, l'impronta, oppure il PIN o la password con cui lo sblocchi: è la tua passkey, la chiave per entrare. Non serve
         ricordare una password.
       </p>
+      <DoveSalvarePasskey />
       <button className="primario" type="submit" disabled={p.occupato}>
         {p.occupato ? 'Attendi…' : 'Continua'}
       </button>

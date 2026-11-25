@@ -41,12 +41,14 @@ const smtp = config.SMTP_HOST
   : null;
 const mailer: Mailer = config.NODE_ENV === 'production' ? smtp! : new DevMailer(new FileMailer(config.MAIL_OUTBOX), smtp);
 console.log(smtp ? `✉️  E-mail: invio vero attivo da ${config.SMTP_USER} (${config.SMTP_HOST})` : '✉️  E-mail: solo nel terminale (per l\'invio vero: npm run posta)');
+const blobs = new LocalDiskBlobStore(config.BLOB_DIR);
+const custody = new DevKeyCustody(db, masterKey);
 const app = buildApp({
   db,
   passkeys: createPasskeyService({ rpId: config.WEBAUTHN_RP_ID, rpName: 'MEMORIAE', origins: config.WEBAUTHN_ORIGINS }),
-  blobs: new LocalDiskBlobStore(config.BLOB_DIR),
+  blobs,
   mailer,
-  custody: new DevKeyCustody(db, masterKey),
+  custody,
   // Chiave madre delle carte NFC, ricavata dalla chiave principale del server.
   chiaveCarte: new Uint8Array(createHmac('sha256', Buffer.from(masterKey)).update('memoriae-carte-nfc').digest()),
   payments:
@@ -66,6 +68,7 @@ const app = buildApp({
   cookieSecure: config.COOKIE_SECURE,
   logLevel: config.LOG_LEVEL,
   anteprima: config.NODE_ENV !== 'production',
+  carteSpedizioneDa: config.CARTE_SPEDIZIONE_DA || null,
 });
 
 // Lavori periodici (promemoria, avvisi, rilasci a fine attesa).
@@ -74,6 +77,7 @@ const stopJobs = startScheduler(
     db,
     mailer,
     appOrigin: config.APP_ORIGIN,
+    pulizia: { blobs, custody },
     // Una volta alla settimana si ricontrollano le pagine ufficiali del catalogo.
     ...(config.CATALOGO_CONTROLLO ? { catalogo: { fetchPage, operatori: config.OPERATOR_EMAILS } } : {}),
   },

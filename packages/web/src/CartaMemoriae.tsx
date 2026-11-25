@@ -299,6 +299,11 @@ export function CartaMemoriae(p: { onIndietro: () => void; esito?: string | null
         {occupato ? 'Un momento…' : 'Ordina e paga'}
       </button>
       <p className="tenue">Spedizione in Svizzera e Liechtenstein. CHF {stato?.prezzo ?? 25}.– a carta, spedizione compresa.</p>
+      {stato?.spedizioneDa && (
+        <p className="riquadro evidenza">
+          <strong>In prenotazione:</strong> le prime carte partono da {stato.spedizioneDa}. Ordinala ora: ti scriviamo quando è in viaggio.
+        </p>
+      )}
 
       {stato && stato.ordini.length > 0 && (
         <>

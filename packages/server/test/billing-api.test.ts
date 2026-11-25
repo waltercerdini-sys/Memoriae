@@ -93,7 +93,7 @@ describe('abbonamenti e pagamenti', () => {
 
     await scadiProva(ada);
     await scadiProva(bea);
-    expect((await req(app, ada, 'GET', '/v1/abbonamento')).json()).toMatchObject({ stato: 'scaduto', puoScrivere: false });
+    expect((await req(app, ada, 'GET', '/v1/abbonamento')).json()).toMatchObject({ stato: 'grazia', puoScrivere: false });
     const bloccata = await nuovaVoce(app, ada);
     expect(bloccata.statusCode).toBe(402);
     expect(bloccata.json().codice).toBe('piano-richiesto');
@@ -141,7 +141,7 @@ describe('abbonamenti e pagamenti', () => {
     // Fabio non può a sua volta aggiungere qualcuno.
     expect((await req(app, fabio, 'PUT', '/v1/abbonamento/famiglia', { email: 'z@example.ch' })).statusCode).toBe(409);
     await req(app, elena, 'PUT', '/v1/abbonamento/famiglia', { email: null });
-    expect((await req(app, fabio, 'GET', '/v1/abbonamento')).json().stato).toBe('scaduto');
+    expect((await req(app, fabio, 'GET', '/v1/abbonamento')).json().stato).toBe('grazia');
   });
 
   it('Stripe: pagina di pagamento, avvisi firmati, rinnovo non riuscito, disdetta', async () => {
@@ -197,7 +197,7 @@ describe('abbonamenti e pagamenti', () => {
     await avviso(sub('evt_6', 'customer.subscription.deleted', 'canceled'));
     expect((await req(stripeApp, gina, 'GET', '/v1/abbonamento')).json()).toMatchObject({ stato: 'attivo', puoScrivere: true });
     await db.update(subscriptions).set({ paidUntil: new Date(Date.now() - 1000), trialEndsAt: new Date(Date.now() - 1000) }).where(eq(subscriptions.userId, uid));
-    expect((await req(stripeApp, gina, 'GET', '/v1/abbonamento')).json()).toMatchObject({ stato: 'scaduto', puoScrivere: false });
+    expect((await req(stripeApp, gina, 'GET', '/v1/abbonamento')).json()).toMatchObject({ stato: 'grazia', puoScrivere: false });
 
     // Eventi che non ci riguardano.
     expect((await avviso({ id: 'evt_7', type: 'charge.succeeded', data: { object: {} } })).json().esito).toBe('ignorato');
@@ -206,6 +206,7 @@ describe('abbonamenti e pagamenti', () => {
   it('avvisi di fine prova: 7 giorni prima e alla scadenza, una volta ciascuno', async () => {
     const ivo = await registra('Ivo Bruni', 'ivo.b@example.ch');
     await req(app, ivo, 'GET', '/v1/abbonamento');
+    await nuovaVoce(app, ivo);
     const [s] = await db.select().from(subscriptions).where(eq(subscriptions.userId, idOf(ivo)));
     const jobs = (d: Date) => runJobs({ db, mailer, appOrigin }, d);
     const conta = (re: RegExp) => mailer.sent.filter((m) => m.to === ivo.email && re.test(m.subject)).length;

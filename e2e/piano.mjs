@@ -32,11 +32,12 @@ await page.getByText(/Prova gratuita: ancora (29|30) giorni/).waitFor();
 await shot('01-prova');
 step('prova gratuita di 30 giorni');
 
-await page.getByRole('button', { name: 'Scegli un piano' }).click();
+await page.getByRole('button', { name: 'Attiva MEMORIAE' }).click();
 // Lo stato in grande e il pulsante per continuare la prova.
 await page.locator('.stato-piano.ok').getByText(/Prova gratuita: ancora (29|30) giorni/).waitFor();
 await page.getByRole('button', { name: 'Continua la prova gratuita' }).waitFor();
-await page.getByRole('heading', { name: 'Quando vuoi, scegli un piano' }).waitFor();
+await page.getByRole('heading', { name: 'Quando vuoi, attiva MEMORIAE' }).waitFor();
+await page.getByText('Paghi oggi, i giorni di prova restano tuoi').waitFor();
 await page.getByRole('heading', { name: "Essenziale – CHF 59 all'anno" }).waitFor();
 await page.getByRole('heading', { name: "Famiglia – CHF 99 all'anno" }).waitFor();
 await shot('02-piani');

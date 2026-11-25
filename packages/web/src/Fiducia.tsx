@@ -235,12 +235,50 @@ function Affidata(p: { c: CassaforteAffidata; occupato: boolean; onApri: (casoId
           )}
         </div>
       ))}
-      {fiduciario && !chiedi && (!inCorso('decesso') || !inCorso('emergenza')) && (
+      {fiduciario && c.protezione && <Rinnova c={c} />}
+      {fiduciario && !chiedi && c.protezione?.stato !== 'scaduto' && (!inCorso('decesso') || !inCorso('emergenza')) && (
         <button className="secondario" onClick={() => setChiedi(true)}>
           Chiedi l'apertura
         </button>
       )}
       {chiedi && <Richiesta c={c} inCorso={inCorso} onFatto={async () => { setChiedi(false); await p.onRichiesta(); }} onAnnulla={() => setChiedi(false)} />}
+    </div>
+  );
+}
+
+/** Il piano dell'intestatario è scaduto: la persona di fiducia può rinnovarlo, senza vedere la cassaforte. */
+function Rinnova({ c }: { c: CassaforteAffidata }) {
+  const [errore, setErrore] = useState<string | null>(null);
+  const [occupato, setOccupato] = useState(false);
+  const nome = c.proprietario.split(' ')[0];
+  const fino = c.protezione?.graziaFinoAl
+    ? new Date(c.protezione.graziaFinoAl).toLocaleDateString('it-CH', { day: 'numeric', month: 'long', year: 'numeric' })
+    : null;
+  return (
+    <div className="riquadro evidenza">
+      <h3>{c.protezione?.stato === 'scaduto' ? `La protezione di ${nome} è scaduta` : `La protezione di ${nome} scade${fino ? ` il ${fino}` : ''}`}</h3>
+      <p>
+        {c.protezione?.stato === 'scaduto'
+          ? `Il piano non è stato rinnovato: per chiedere l'apertura va prima rinnovato.`
+          : `Il piano di ${nome} non è stato rinnovato. Se ${nome} non può più occuparsene, puoi rinnovarlo tu: non vedrai il contenuto della cassaforte.`}
+      </p>
+      <button
+        className="primario"
+        disabled={occupato}
+        onClick={async () => {
+          setErrore(null);
+          setOccupato(true);
+          try {
+            window.location.href = (await api.rinnovaPer(c.vaultId, 'essenziale')).url;
+          } catch (e) {
+            setErrore((e as Error).message);
+            setOccupato(false);
+          }
+        }}
+      >
+        Rinnova tu (CHF 59 all'anno)
+      </button>
+      {errore && <p className="avviso">{errore}</p>}
     </div>
   );
 }

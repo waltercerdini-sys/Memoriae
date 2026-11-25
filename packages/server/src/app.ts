@@ -15,6 +15,7 @@ import { ricordiRoutes } from './routes/ricordi';
 import { cardRoutes } from './routes/cards';
 import { personRoutes } from './routes/persons';
 import { recoveryRoutes } from './routes/recovery';
+import { spedizioneCarte } from './cards/orders';
 import type { KeyCustody } from './storage/custody';
 import { vaultRoutes } from './routes/vault';
 import type { BlobStore } from './storage/blobs';
@@ -35,11 +36,14 @@ export interface AppOptions {
   payments?: PaymentProvider;
   /** Chiave madre delle carte NFC (da cui si ricavano le chiavi di ogni chip). Predefinito: casuale. */
   chiaveCarte?: Uint8Array;
+  /** Carte in prenotazione: da quando partono le spedizioni (testo libero), o assente se partono subito. */
+  carteSpedizioneDa?: string | null;
   /** Anteprima (non produzione): l'app può offrire «Riempi con un esempio». Predefinito: sì. */
   anteprima?: boolean;
 }
 
-export function buildApp({ db, passkeys, blobs, mailer, custody, appOrigin, cookieSecure, logLevel = 'info', activation, payments, chiaveCarte, anteprima = true }: AppOptions): FastifyInstance {
+export function buildApp({ db, passkeys, blobs, mailer, custody, appOrigin, cookieSecure, logLevel = 'info', activation, payments, chiaveCarte, anteprima = true, carteSpedizioneDa = null }: AppOptions): FastifyInstance {
+  spedizioneCarte.da = carteSpedizioneDa;
   // Nei log solo metodo, percorso e stato: mai corpi delle richieste né dati personali.
   const app = Fastify({ logger: { level: logLevel }, bodyLimit: 1024 * 1024 });
 

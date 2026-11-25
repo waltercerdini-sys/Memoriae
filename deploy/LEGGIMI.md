@@ -58,6 +58,7 @@ tail -n 60 /opt/memoriae/deploy/dati/app/posta.log
    (avvisi Stripe su `https://app.memoriae.ch/v1/pagamenti/avvisi`)
 4. `SMTP_HOST=mail.infomaniak.com`, `SMTP_PORT=465`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM=MEMORIAE <info@memoriae.ch>`
 5. `OPERATOR_EMAILS=…` (gli operatori che verificano le aperture)
+6. `CARTE_SPEDIZIONE_DA=gennaio 2027` finché le carte sono in prenotazione (da togliere quando sono in magazzino)
 
 poi `cd /opt/memoriae/deploy && sudo docker compose up -d`. Se manca qualcosa, il server non parte e il registro
 dice cosa (vedi sotto). **`WEBAUTHN_RP_ID` non va mai cambiato** dopo il lancio.

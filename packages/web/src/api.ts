@@ -91,6 +91,8 @@ export interface SchedaDaRicontrollare {
 export type Ruolo = 'fiduciario' | 'destinatario' | 'fiduciario-destinatario';
 export interface StatoCarte {
   prezzo: number;
+  /** Carte in prenotazione: da quando partono le spedizioni. */
+  spedizioneDa?: string | null;
   pagamentoDiProva: boolean;
   carte: { id: string; finale: string; stato: 'spedita' | 'attiva' | 'disattivata'; attivataIl: string | null; creataIl: string }[];
   ordini: { id: string; quantita: number; chf: number; stato: 'in-attesa' | 'pagato' | 'spedito'; regalo: boolean; spedizione: string | null; spedito: string | null; tracking: string | null; creatoIl: string }[];
@@ -200,6 +202,8 @@ export interface CassaforteAffidata {
   ruolo: Ruolo;
   proprietario: string;
   casi: Caso[];
+  /** Piano dell'intestatario scaduto: la persona di fiducia può rinnovarlo. */
+  protezione: { stato: 'grazia' | 'scaduto'; graziaFinoAl: string | null } | null;
 }
 
 export interface VoceCondivisa {
@@ -256,7 +260,7 @@ async function bytes(url: string): Promise<Uint8Array> {
 export type Piano = 'essenziale' | 'famiglia';
 
 export interface StatoPiano {
-  stato: 'prova' | 'attivo' | 'in-ritardo' | 'scaduto';
+  stato: 'prova' | 'attivo' | 'in-ritardo' | 'grazia' | 'scaduto';
   piano: Piano | null;
   provaFinoAl: string;
   validoFinoAl: string | null;
@@ -265,6 +269,9 @@ export interface StatoPiano {
   copertoDa: string | null;
   puoScrivere: boolean;
   haPortale: boolean;
+  scadutoIl: string | null;
+  graziaFinoAl: string | null;
+  svuotataIl: string | null;
 }
 
 export interface OffertaPiano {
@@ -390,7 +397,8 @@ export const api = {
   paga: (piano: Piano) => call<{ url: string }>('POST', '/v1/abbonamento/checkout', { piano }),
   gestisciPagamento: () => call<{ url: string }>('POST', '/v1/abbonamento/gestisci'),
   famiglia: (email: string | null) => call<{ ok: true }>('PUT', '/v1/abbonamento/famiglia', { email }),
-  pagamentoProva: (id: string) => call<{ piano: Piano; nome: string; chf: number; pagato: boolean }>('GET', `/v1/pagamenti/prova/${id}`),
+  pagamentoProva: (id: string) => call<{ piano: Piano; nome: string; chf: number; pagato: boolean; per: string | null }>('GET', `/v1/pagamenti/prova/${id}`),
+  rinnovaPer: (vaultId: string, piano: Piano) => call<{ url: string }>('POST', `/v1/fiducia/${vaultId}/rinnova`, { piano }),
   pagaProva: (id: string) => call<{ ok: true }>('POST', `/v1/pagamenti/prova/${id}/paga`),
   fornitori: () => call<{ fornitori: Fornitore[] }>('GET', '/v1/fornitori'),
 };

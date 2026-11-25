@@ -70,6 +70,7 @@ export const AIUTO: Record<PaginaAiuto, TestoAiuto> = {
     passi: () => [
       'Scrivi nome e cognome e il tuo indirizzo e-mail.',
       'Tocca «Continua»: il telefono o il computer ti chiederà Face ID, l\'impronta o il PIN.',
+      'Se ti chiede dove salvare la chiave: Apple su iPhone e Mac, Google su Android, Windows Hello (o «Microsoft») sul PC.',
       'Non serve inventare una password nuova.',
     ],
     capitolo: 'Creare la cassaforte',

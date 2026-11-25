@@ -127,6 +127,13 @@
       "when": 1794851595300,
       "tag": "0017_lotti_carte",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1795628280669,
+      "tag": "0018_grazia",
+      "breakpoints": true
     }
   ]
 }

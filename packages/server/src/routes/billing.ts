@@ -1,12 +1,13 @@
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, or } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Database } from '../db/client';
-import { auditLog, subscriptions, trialCheckouts } from '../db/schema';
+import { auditLog, persons, subscriptions, trialCheckouts, users, vaults } from '../db/schema';
 import type { Mailer } from '../mail/mailer';
 import { PLANS, type PaymentProvider } from '../payments/provider';
 import { applyPaymentEvent, ensureSubscription, planStatus } from '../payments/subscriptions';
 import { requireUser } from './auth';
+import { isFiduciary } from './persons';
 
 const PlanBody = z.object({ piano: z.enum(['essenziale', 'famiglia']) });
 const FamilyBody = z.object({ email: z.string().trim().toLowerCase().email().max(254).nullable() });
@@ -39,8 +40,38 @@ export async function billingRoutes(app: FastifyInstance, opts: { db: Database; 
       customerId: s.providerCustomerId,
       successUrl: `${appOrigin}/?pagato=1`,
       cancelUrl: `${appOrigin}/?pagato=0`,
+      // Durante la prova i giorni gratuiti restano: l'anno pagato parte alla fine della prova.
+      trialEnd: st.stato === 'prova' ? s.trialEndsAt : null,
     });
     await db.insert(auditLog).values({ actor: req.user!.id, action: 'pagamento-iniziato', details: { piano: body.data.piano, fornitore: payments.name } });
+    return { url };
+  });
+
+  /** Una persona di fiducia rinnova l'abbonamento al posto dell'intestatario (senza vedere la cassaforte). */
+  app.post('/v1/fiducia/:vaultId/rinnova', { preHandler: auth }, async (req, reply) => {
+    const v = z.object({ vaultId: z.string().uuid() }).safeParse(req.params);
+    const body = PlanBody.safeParse(req.body);
+    if (!v.success) return reply.code(404).send({ errore: 'Cassaforte non trovata' });
+    if (!body.success) return reply.code(400).send({ errore: 'Piano non valido' });
+    const [me] = await db
+      .select({ p: persons, ownerId: vaults.ownerId, ownerEmail: users.email })
+      .from(persons)
+      .innerJoin(vaults, eq(vaults.id, persons.vaultId))
+      .innerJoin(users, eq(users.id, vaults.ownerId))
+      .where(and(eq(persons.vaultId, v.data.vaultId), eq(persons.userId, req.user!.id), eq(persons.inviteStatus, 'accettato')));
+    if (!me || !isFiduciary(me.p.role)) return reply.code(403).send({ errore: 'Solo una persona di fiducia può rinnovare' });
+    const st = await planStatus(db, { id: me.ownerId, email: me.ownerEmail });
+    if (st.stato === 'attivo' || st.stato === 'in-ritardo') return reply.code(409).send({ errore: 'L\'abbonamento è già attivo: non serve rinnovarlo.' });
+    const { url } = await payments.createCheckout({
+      userId: me.ownerId,
+      email: req.user!.email,
+      plan: body.data.piano,
+      customerId: null,
+      payerUserId: req.user!.id,
+      successUrl: `${appOrigin}/?pagato=1`,
+      cancelUrl: `${appOrigin}/?pagato=0`,
+    });
+    await db.insert(auditLog).values({ actor: req.user!.id, action: 'rinnovo-per-altri', vaultId: v.data.vaultId, details: { piano: body.data.piano } });
     return { url };
   });
 
@@ -91,9 +122,11 @@ export async function billingRoutes(app: FastifyInstance, opts: { db: Database; 
   if (payments.name === 'prova') {
     app.get('/v1/pagamenti/prova/:id', { preHandler: auth }, async (req, reply) => {
       const p = Uuid.safeParse(req.params);
-      const [c] = p.success ? await db.select().from(trialCheckouts).where(and(eq(trialCheckouts.id, p.data.id), eq(trialCheckouts.userId, req.user!.id))) : [];
+      const mio = or(eq(trialCheckouts.userId, req.user!.id), eq(trialCheckouts.payerUserId, req.user!.id));
+      const [c] = p.success ? await db.select().from(trialCheckouts).where(and(eq(trialCheckouts.id, p.data.id), mio)) : [];
       if (!c) return reply.code(404).send({ errore: 'Pagamento non trovato' });
-      return { piano: c.plan, nome: PLANS[c.plan].nome, chf: c.amountChf, pagato: !!c.paidAt };
+      const [o] = c.userId !== req.user!.id ? await db.select({ nome: users.name }).from(users).where(eq(users.id, c.userId)) : [];
+      return { piano: c.plan, nome: PLANS[c.plan].nome, chf: c.amountChf, pagato: !!c.paidAt, per: o?.nome ?? null };
     });
 
     app.post('/v1/pagamenti/prova/:id/paga', { preHandler: auth }, async (req, reply) => {
@@ -103,10 +136,12 @@ export async function billingRoutes(app: FastifyInstance, opts: { db: Database; 
       const [c] = await db
         .update(trialCheckouts)
         .set({ paidAt: now })
-        .where(and(eq(trialCheckouts.id, p.data.id), eq(trialCheckouts.userId, req.user!.id), isNull(trialCheckouts.paidAt)))
+        .where(and(eq(trialCheckouts.id, p.data.id), or(eq(trialCheckouts.userId, req.user!.id), eq(trialCheckouts.payerUserId, req.user!.id)), isNull(trialCheckouts.paidAt)))
         .returning();
       if (!c) return reply.code(404).send({ errore: 'Pagamento non trovato o già fatto' });
-      const paidUntil = new Date(now);
+      // Come Stripe: pagando durante la prova, l'anno parte alla fine della prova.
+      const sub = await ensureSubscription(db, c.userId);
+      const paidUntil = new Date(Math.max(now.getTime(), sub.status === 'prova' && !sub.paidUntil ? sub.trialEndsAt.getTime() : 0));
       paidUntil.setFullYear(paidUntil.getFullYear() + 1);
       // Stesso percorso degli avvisi veri: così la prova esercita il codice di produzione.
       await applyPaymentEvent(db, mailer, { id: `prova-checkout-${c.id}`, kind: 'checkout-completato', userId: c.userId, customerId: `prova-${c.userId}`, subscriptionId: `prova-${c.id}`, plan: c.plan });
@@ -128,8 +163,11 @@ export async function billingRoutes(app: FastifyInstance, opts: { db: Database; 
 
 /** Crea il «pagamento» per la pagina di prova. */
 export function trialCheckoutFactory(db: Database) {
-  return async (req: { userId: string; plan: 'essenziale' | 'famiglia' }) => {
-    const [c] = await db.insert(trialCheckouts).values({ userId: req.userId, plan: req.plan, amountChf: PLANS[req.plan].chfAnno }).returning({ id: trialCheckouts.id });
+  return async (req: { userId: string; plan: 'essenziale' | 'famiglia'; payerUserId?: string | null }) => {
+    const [c] = await db
+      .insert(trialCheckouts)
+      .values({ userId: req.userId, plan: req.plan, amountChf: PLANS[req.plan].chfAnno, payerUserId: req.payerUserId ?? null })
+      .returning({ id: trialCheckouts.id });
     return c!.id;
   };
 }

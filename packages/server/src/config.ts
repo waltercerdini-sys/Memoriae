@@ -42,6 +42,8 @@ const ConfigSchema = z.object({
     .string()
     .default('')
     .transform((s) => s.split(',').map((o) => o.trim().toLowerCase()).filter(Boolean)),
+  /** Carte in prenotazione: da quando partono le spedizioni, per esempio «gennaio 2027» (vuoto: partono subito). */
+  CARTE_SPEDIZIONE_DA: z.string().trim().max(60).optional(),
   /** Solo prove: attesa dopo la verifica, in secondi, al posto di 14 giorni / 72 ore. */
   ATTESA_PROVA_SECONDI: z.coerce.number().int().positive().optional(),
   /** Ogni quanto girano i lavori periodici (promemoria, rilasci), in secondi. */

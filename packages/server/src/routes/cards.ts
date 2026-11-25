@@ -8,9 +8,9 @@ import type { Database } from '../db/client';
 import { auditLog, cardBatches, cardOrders, cards, cardTaps, persons, users, vaults } from '../db/schema';
 import type { Mailer } from '../mail/mailer';
 import { PREZZO_CARTA_CHF, type IndirizzoSpedizione, type PaymentProvider } from '../payments/provider';
-import { applyPaymentEvent } from '../payments/subscriptions';
+import { applyPaymentEvent, protezioneAttiva } from '../payments/subscriptions';
 import { requireUser } from './auth';
-import { markCardOrderPaid } from '../cards/orders';
+import { markCardOrderPaid, spedizioneCarte } from '../cards/orders';
 export { markCardOrderPaid };
 
 const MINUTI_AVVISO = 15;
@@ -46,7 +46,7 @@ export async function cardRoutes(
 
   app.get('/v1/carte', { preHandler: auth }, async (req) => {
     const v = await ownVault(req.user!.id);
-    if (!v) return { prezzo: PREZZO_CARTA_CHF, carte: [], ordini: [], pagamentoDiProva: payments.name === 'prova' };
+    if (!v) return { prezzo: PREZZO_CARTA_CHF, spedizioneDa: spedizioneCarte.da, carte: [], ordini: [], pagamentoDiProva: payments.name === 'prova' };
     const c = await db.select().from(cards).where(eq(cards.vaultId, v.id)).orderBy(desc(cards.createdAt));
     const o = await db
       .select()
@@ -55,6 +55,7 @@ export async function cardRoutes(
       .orderBy(desc(cardOrders.createdAt));
     return {
       prezzo: PREZZO_CARTA_CHF,
+      spedizioneDa: spedizioneCarte.da,
       pagamentoDiProva: payments.name === 'prova',
       carte: c.map((x) => ({ id: x.id, finale: (x.uid ?? '').slice(-4), stato: x.status, attivataIl: x.activatedAt, creataIl: x.createdAt })),
       ordini: o
@@ -208,6 +209,7 @@ export async function cardRoutes(
     const [c] = await db.select().from(cards).where(eq(cards.id, t.cardId));
     if (!c || c.status !== 'attiva' || !c.vaultId) return reply.code(410).send({ errore: 'Questa carta non è attiva.' });
     const vaultId = c.vaultId;
+    if (!(await protezioneAttiva(db, vaultId)).attiva) return reply.code(410).send({ errore: 'Questa carta non è più attiva.' });
     await db.update(cardTaps).set({ alertedAt: new Date() }).where(eq(cardTaps.id, t.id));
     const [v] = await db.select().from(vaults).where(eq(vaults.id, vaultId));
     const [owner] = await db.select().from(users).where(eq(users.id, v!.ownerId));

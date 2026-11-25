@@ -5,7 +5,10 @@ import { auditLog, checkinSchedules, persons, users, vaults } from '../db/schema
 import { evaluateCheckin, recordReminderSent } from '../domain/checkin';
 import type { Mailer } from '../mail/mailer';
 import { checkinTokenHash } from '../routes/checkin';
-import { trialReminders } from '../payments/subscriptions';
+import { protezioneAttiva, trialReminders } from '../payments/subscriptions';
+import { graziaJob } from '../payments/grazia';
+import type { BlobStore } from '../storage/blobs';
+import type { KeyCustody } from '../storage/custody';
 import { notifyDueLetters } from './lettere';
 import { memoriesReminders } from './ricordi';
 import { checkProviderSources, type FetchPage } from './catalogo';
@@ -21,6 +24,8 @@ export interface JobContext {
   appOrigin: string;
   /** Controllo periodico delle pagine ufficiali del catalogo (assente nei test). */
   catalogo?: { fetchPage: FetchPage; operatori: string[] };
+  /** Per svuotare le cassaforti scadute da oltre 12 mesi (assente nei test: solo avvisi). */
+  pulizia?: { blobs: BlobStore; custody: KeyCustody };
 }
 
 export interface JobReport {
@@ -31,10 +36,11 @@ export interface JobReport {
   lettere: number;
   catalogo: number;
   ricordi: number;
+  scadenze: number;
 }
 
 export async function runJobs(ctx: JobContext, now = new Date()): Promise<JobReport> {
-  const report: JobReport = { promemoria: 0, avvisiFiduciari: 0, rilasci: 0, avvisiPiano: 0, lettere: 0, catalogo: 0, ricordi: 0 };
+  const report: JobReport = { promemoria: 0, avvisiFiduciari: 0, rilasci: 0, avvisiPiano: 0, lettere: 0, catalogo: 0, ricordi: 0, scadenze: 0 };
   const { db, mailer, appOrigin } = ctx;
 
   const rows = await db
@@ -61,7 +67,7 @@ export async function runJobs(ctx: JobContext, now = new Date()): Promise<JobRep
       });
       await db.insert(auditLog).values({ actor: 'sistema', action: 'promemoria-inviato', vaultId: s.vaultId, details: { numero: stato.reminderNumber } });
       report.promemoria++;
-    } else if (stato.state === 'mancato' && !s.missedNotifiedAt) {
+    } else if (stato.state === 'mancato' && !s.missedNotifiedAt && (await protezioneAttiva(db, s.vaultId, now)).attiva) {
       const fiduciari = await db
         .select({ nome: persons.name, email: users.email })
         .from(persons)
@@ -86,6 +92,8 @@ export async function runJobs(ctx: JobContext, now = new Date()): Promise<JobRep
 
   report.rilasci = await releaseDueCases(ctx, now);
   report.avvisiPiano = await trialReminders(db, mailer, appOrigin, now);
+  const g = await graziaJob({ db, mailer, appOrigin, ...(ctx.pulizia ? { pulizia: ctx.pulizia } : {}) }, now);
+  report.scadenze = g.avvisi + g.avvisiFiducia + g.preavvisi + g.svuotate;
   report.lettere = await notifyDueLetters(ctx, now);
   report.ricordi = await memoriesReminders(db, mailer, appOrigin, now);
   if (ctx.catalogo) report.catalogo = await checkProviderSources({ db, mailer, appOrigin, ...ctx.catalogo }, now);

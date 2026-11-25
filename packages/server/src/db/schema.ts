@@ -464,6 +464,13 @@ export const subscriptions = pgTable('subscriptions', {
   familyMemberEmail: text('family_member_email'),
   trialReminderSentAt: timestamp('trial_reminder_sent_at', { withTimezone: true }),
   trialEndedNoticeAt: timestamp('trial_ended_notice_at', { withTimezone: true }),
+  /** Periodo di grazia dopo la scadenza: quanti avvisi all'intestatario sono partiti (giorno 0, 30, 60, 85). */
+  graceNotices: integer('grace_notices').notNull().default(0),
+  /** Avviso alle persone di fiducia (intestatario assente da 60 giorni dopo la scadenza). */
+  graceFiduciariesNoticeAt: timestamp('grace_fiduciaries_notice_at', { withTimezone: true }),
+  /** Avviso «la cassaforte sarà cancellata tra 30 giorni» e cancellazione avvenuta. */
+  deletionNoticeAt: timestamp('deletion_notice_at', { withTimezone: true }),
+  vaultDeletedAt: timestamp('vault_deleted_at', { withTimezone: true }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (t) => [
@@ -484,6 +491,8 @@ export const trialCheckouts = pgTable('trial_checkouts', {
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   plan: planEnum('plan').notNull(),
   amountChf: integer('amount_chf').notNull(),
+  /** Chi paga, se non è l'intestatario (una persona di fiducia che rinnova per lui). */
+  payerUserId: uuid('payer_user_id').references(() => users.id, { onDelete: 'set null' }),
   paidAt: timestamp('paid_at', { withTimezone: true }),
   createdAt: createdAt(),
 });

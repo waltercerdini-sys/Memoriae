@@ -17,6 +17,7 @@ import {
   type ReleaseScope,
 } from '../domain/activation';
 import type { Mailer } from '../mail/mailer';
+import { planStatus, protezioneAttiva } from '../payments/subscriptions';
 import { blobKey, type BlobStore } from '../storage/blobs';
 import type { KeyCustody } from '../storage/custody';
 import { requireUser } from './auth';
@@ -195,11 +196,19 @@ export async function activationRoutes(
             .orderBy(desc(activationCases.createdAt))
             .limit(10)
         : [];
+      // Piano scaduto dell'intestatario: la persona di fiducia può rinnovarlo (non vede altro).
+      let protezione: { stato: 'grazia' | 'scaduto'; graziaFinoAl: Date | null } | null = null;
+      if (isFiduciary(p.role)) {
+        const [o] = await db.select({ id: users.id, email: users.email }).from(vaults).innerJoin(users, eq(users.id, vaults.ownerId)).where(eq(vaults.id, p.vaultId));
+        const st = o ? await planStatus(db, o) : null;
+        if (st && (st.stato === 'grazia' || st.stato === 'scaduto')) protezione = { stato: st.stato, graziaFinoAl: st.graziaFinoAl };
+      }
       out.push({
         vaultId: p.vaultId,
         personaId: p.id,
         ruolo: p.role,
         proprietario,
+        protezione,
         casi: casi.map(({ c, richiedente }) => caseForList(c, richiedente, c.requestedBy === p.id)),
       });
     }
@@ -218,6 +227,13 @@ export async function activationRoutes(
       .from(activationCases)
       .where(and(eq(activationCases.vaultId, v.data.vaultId), eq(activationCases.scope, body.data.ambito), inArray(activationCases.status, OPEN_STATES)));
     if (aperti.length) return reply.code(409).send({ errore: 'C\'è già una richiesta in corso per questa cassaforte' });
+    const prot = await protezioneAttiva(db, v.data.vaultId);
+    if (!prot.attiva) {
+      return reply.code(402).send({
+        errore: 'La protezione di questa cassaforte è scaduta: per chiedere l\'apertura va prima rinnovato l\'abbonamento. Puoi rinnovarlo tu.',
+        codice: 'protezione-scaduta',
+      });
+    }
 
     const token = newToken();
     const [c] = await db

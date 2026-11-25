@@ -5,6 +5,9 @@ import type { Mailer } from '../mail/mailer';
 import type { IndirizzoSpedizione } from '../payments/provider';
 
 /** Ordine pagato: si registra l'indirizzo e si conferma per e-mail. Una sola volta per ordine. */
+/** Carte in prenotazione: da quando partono le spedizioni (per esempio «gennaio 2027»), o null se partono subito. */
+export const spedizioneCarte: { da: string | null } = { da: null };
+
 export async function markCardOrderPaid(db: Database, mailer: Mailer, orderId: string, a: IndirizzoSpedizione | null): Promise<boolean> {
   const [o] = await db
     .update(cardOrders)
@@ -25,6 +28,7 @@ export async function markCardOrderPaid(db: Database, mailer: Mailer, orderId: s
       text:
         `Ciao ${u.name.split(' ')[0]},\nabbiamo ricevuto il pagamento per ${o.quantity === 1 ? 'una carta' : `${o.quantity} carte`} (CHF ${o.amountChf}).\n` +
         (a ? `La spediamo a: ${a.nome}${a.presso?.trim() ? `, c/o ${a.presso.trim()}` : ''}, ${a.riga1}${a.riga2 ? `, ${a.riga2}` : ''}, ${a.cap} ${a.citta}.\n` : '') +
+        (spedizioneCarte.da ? `Le prime carte partono da ${spedizioneCarte.da}: ti scriviamo quando la tua è in viaggio.\n` : '') +
         `Quando la ricevi, avvicinala al telefono con MEMORIAE aperta per attivarla.`,
     });
   }
