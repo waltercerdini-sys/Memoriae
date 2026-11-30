@@ -388,9 +388,15 @@ export function Inventario({
         </button>
         {prontezza && <BarraProntezza p={prontezza} compatta />}
         <p className="etichetta">{nomeTipo(v.tipo)}</p>
-        <h1>{v.contenuto.titolo}</h1>
+        <TestoVoce
+          key={`testo-${v.id}`}
+          voce={v}
+          onSalva={async (titolo, note) => {
+            await aggiornaVoce(vaultKey, v, { ...v.contenuto, titolo, note }, v.emergenza);
+            await ricarica();
+          }}
+        />
         {v.emergenza && <p className="pillola">Serve in caso di emergenza</p>}
-        {v.contenuto.note && <p className="note">{v.contenuto.note}</p>}
         <Documenti
           voce={v}
           onApri={(f) => scaricaFile(vaultKey, v, f)}
@@ -694,6 +700,11 @@ export function Inventario({
               </button>
             </div>
           )}
+          {vociElenco && vociElenco.length > 0 && filtro === 'da-completare' && (
+            <button className="link indietro" onClick={() => setFiltro('tutte')}>
+              ‹ Torna a tutte le voci
+            </button>
+          )}
           {vociElenco && vociElenco.length > 0 && filtro === 'da-completare' && prontezza?.daCompletare === 0 && (
             <p className="esito">Tutte le voci sono complete. ✓</p>
           )}
@@ -761,6 +772,68 @@ const AZIONI: { valore: AzioneAccount; testo: string }[] = [
   { valore: 'conservare', testo: 'Conservarlo come ricordo (commemorazione)' },
   { valore: 'cancellare', testo: 'Chiuderlo e cancellarlo' },
 ];
+
+/** Titolo e note per chi resta: si leggono e, con «Modifica», si cambiano. */
+function TestoVoce(p: { voce: Voce; onSalva: (titolo: string, note: string) => Promise<void> }) {
+  const [modifica, setModifica] = useState(false);
+  const [titolo, setTitolo] = useState(p.voce.contenuto.titolo);
+  const [note, setNote] = useState(p.voce.contenuto.note ?? '');
+  const [salvo, setSalvo] = useState(false);
+  const [errore, setErrore] = useState<string | null>(null);
+  if (!modifica) {
+    return (
+      <>
+        <h1>{p.voce.contenuto.titolo}</h1>
+        {p.voce.contenuto.note ? <p className="note">{p.voce.contenuto.note}</p> : <p className="tenue">Nessuna nota per chi resta.</p>}
+        <button className="secondario" onClick={() => setModifica(true)}>
+          Modifica titolo e note
+        </button>
+      </>
+    );
+  }
+  return (
+    <form
+      className="riquadro"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setErrore(null);
+        setSalvo(true);
+        try {
+          await p.onSalva(titolo.trim(), note.trim());
+          setModifica(false);
+        } catch (err) {
+          setErrore(err instanceof Error ? err.message : 'Non sono riuscito a salvare');
+        } finally {
+          setSalvo(false);
+        }
+      }}
+    >
+      <label>
+        Titolo
+        <input value={titolo} onChange={(e) => setTitolo(e.target.value)} required maxLength={200} />
+      </label>
+      <label>
+        Note per chi resta
+        <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={6} maxLength={5000} placeholder="Cosa fare, a chi rivolgersi, dove trovare le cose" />
+      </label>
+      {errore && <p className="avviso">{errore}</p>}
+      <button className="primario" type="submit" disabled={salvo || !titolo.trim()}>
+        {salvo ? 'Cifro e salvo…' : 'Salva le modifiche'}
+      </button>
+      <button
+        className="link"
+        type="button"
+        onClick={() => {
+          setTitolo(p.voce.contenuto.titolo);
+          setNote(p.voce.contenuto.note ?? '');
+          setModifica(false);
+        }}
+      >
+        Annulla
+      </button>
+    </form>
+  );
+}
 
 function Volonta(p: {
   voce: Voce;
