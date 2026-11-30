@@ -238,8 +238,8 @@ export const AIUTO: Record<PaginaAiuto, TestoAiuto> = {
     titolo: 'Fascicolo per il notaio',
     quiPuoi: 'Stampare un documento ordinato con i tuoi account, le persone e le volontà, senza password, da conservare con il testamento.',
     passi: () => [
-      'Tocca «Scarica il PDF».',
-      'Sul computer lo trovi nella cartella Download; su iPhone si apre il menu Condividi: scegli «Salva in File» o Mail.',
+      'Tocca «Scarica il PDF» (su iPhone «Apri il PDF»).',
+      'Sul computer lo trovi nella cartella Download; su iPhone si apre a tutto schermo: tocca Condividi e scegli «Salva in File» o Mail.',
       'Portalo al notaio insieme al testamento.',
     ],
     capitolo: 'Fare l\'elenco',

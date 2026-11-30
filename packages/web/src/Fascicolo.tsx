@@ -116,16 +116,31 @@ export function Fascicolo(p: { proprietario: string; voci: Voce[]; persone: Pers
   const [esito, setEsito] = useState<string | null>(null);
   const [errore, setErrore] = useState<string | null>(null);
 
+  const suIphone = typeof navigator !== 'undefined' && dispositivoAttuale(navigator.userAgent, navigator.maxTouchPoints ?? 0) === 'iphone';
+
   async function scarica() {
     setEsito(null);
     setErrore(null);
     setPreparo(true);
+    const dove = typeof navigator === 'undefined' ? 'altro' : dispositivoAttuale(navigator.userAgent, navigator.maxTouchPoints ?? 0);
+    // Su iPhone e iPad il PDF si apre a tutto schermo in una nuova scheda: la scheda va aperta subito,
+    // nel tocco, altrimenti Safari la blocca; il PDF ci arriva appena è pronto.
+    const scheda = dove === 'iphone' ? window.open('', '_blank') : null;
+    if (scheda) scheda.document.write('<p style="font:20px -apple-system,sans-serif;padding:2rem">Preparo il fascicolo…</p>');
     try {
       const blob = await creaPdfFascicolo({ ...p, conNote });
       const nome = nomeFileFascicolo();
-      const dove = typeof navigator === 'undefined' ? 'altro' : dispositivoAttuale(navigator.userAgent, navigator.maxTouchPoints ?? 0);
+      if (scheda) {
+        const url = URL.createObjectURL(blob);
+        scheda.location.href = url;
+        setTimeout(() => URL.revokeObjectURL(url), 10 * 60_000);
+        setEsito(
+          'Il fascicolo si è aperto in una nuova scheda. Per conservarlo tocca Condividi (il quadrato con la freccia) e scegli «Salva in File»; da lì puoi anche mandarlo per e-mail o stamparlo. Per tornare a MEMORIAE chiudi quella scheda.',
+        );
+        return;
+      }
       const file = new File([blob], nome, { type: 'application/pdf' });
-      // Su iPhone e iPad si apre il menu Condividi: Salva in File, Mail, Stampa.
+      // iPhone che non ha lasciato aprire la scheda: menu Condividi.
       if (dove === 'iphone' && navigator.canShare?.({ files: [file] })) {
         try {
           await navigator.share({ files: [file], title: 'Fascicolo per il notaio' });
@@ -133,7 +148,7 @@ export function Fascicolo(p: { proprietario: string; voci: Voce[]; persone: Pers
           return;
         } catch (e) {
           if ((e as Error).name === 'AbortError') {
-            setEsito('Nessun problema: tocca di nuovo «Scarica il PDF» quando vuoi.');
+            setEsito('Nessun problema: tocca di nuovo il pulsante quando vuoi.');
             return;
           }
           // Condivisione non permessa: si scarica come file normale.
@@ -155,6 +170,7 @@ export function Fascicolo(p: { proprietario: string; voci: Voce[]; persone: Pers
             : `Fatto. Lo trovi nella cartella Download: si chiama «${nome}».`,
       );
     } catch (e) {
+      scheda?.close();
       setErrore(e instanceof Error ? `Non sono riuscito a preparare il PDF: ${e.message}` : 'Non sono riuscito a preparare il PDF');
     } finally {
       setPreparo(false);
@@ -187,7 +203,7 @@ export function Fascicolo(p: { proprietario: string; voci: Voce[]; persone: Pers
         </span>
       </label>
       <button className="primario" disabled={p.voci.length === 0 || preparo} onClick={scarica}>
-        {preparo ? 'Preparo il PDF…' : 'Scarica il PDF'}
+        {preparo ? 'Preparo il PDF…' : suIphone ? 'Apri il PDF' : 'Scarica il PDF'}
       </button>
       {p.voci.length === 0 && <p className="tenue">Aggiungi prima qualche voce alla cassaforte.</p>}
       {esito && (
