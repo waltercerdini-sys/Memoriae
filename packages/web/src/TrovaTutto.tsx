@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { Fornitore } from './api';
-import { NOME_CATEGORIA, totaleAnnuo, trovaAccount, type AccountTrovato, type Categoria, type EsitoLettura } from './elencoPassword';
+import { NOME_CATEGORIA, serviziDaScegliere, totaleAnnuo, trovaAccount, type AccountTrovato, type Categoria, type EsitoLettura, type ServizioDaScegliere } from './elencoPassword';
 import { aggiungiVoce, type Voce } from './vault';
 
 export type Fonte = 'mac' | 'windows' | 'iphone' | 'android' | 'altro';
@@ -130,6 +130,8 @@ export function TrovaTutto(p: { vaultKey: Uint8Array; fornitori: Fornitore[]; vo
   const [importi, setImporti] = useState<Record<string, string>>({});
   const [errore, setErrore] = useState<string | null>(null);
   const [avanzamento, setAvanzamento] = useState<{ fatte: number; totale: number } | null>(null);
+  // Due strade: scegliere i servizi da un elenco (la più semplice) oppure partire dal file delle password.
+  const [modo, setModo] = useState<'scegli' | 'elenco' | 'file'>('scegli');
 
   const gia = useMemo(() => {
     const s = new Set<string>();
@@ -152,6 +154,30 @@ export function TrovaTutto(p: { vaultKey: Uint8Array; fornitori: Fornitore[]; vo
     } catch (err) {
       setErrore(err instanceof Error ? err.message : 'Non riesco a leggere il file');
     }
+  }
+
+  if (!esito && modo === 'scegli') {
+    return (
+      <section className="passo">
+        <h1>Trova tutto</h1>
+        <p>Prepariamo insieme l'elenco dei tuoi account. Scegli come preferisci:</p>
+        <button className="scelta-grande" onClick={() => setModo('elenco')}>
+          <strong>Scegli da un elenco</strong>
+          <span>Tocca i servizi che usi: banche, telefono, cassa malati, posta… Il modo più semplice.</span>
+        </button>
+        <button className="scelta-grande" onClick={() => setModo('file')}>
+          <strong>Parti dalle password salvate</strong>
+          <span>Esporti l'elenco delle password dal computer e MEMORIAE trova gli account da solo. Per chi è pratico.</span>
+        </button>
+        <button className="link" onClick={p.onAnnulla}>
+          Annulla
+        </button>
+      </section>
+    );
+  }
+
+  if (!esito && modo === 'elenco') {
+    return <ScegliDaElenco {...p} giaPresenti={gia} onIndietro={() => setModo('scegli')} />;
   }
 
   if (!esito) {
@@ -202,8 +228,8 @@ export function TrovaTutto(p: { vaultKey: Uint8Array; fornitori: Fornitore[]; vo
           />
         </label>
         {errore && <p className="avviso">{errore}</p>}
-        <button className="link" onClick={p.onAnnulla}>
-          Annulla
+        <button className="link" onClick={() => setModo('scegli')}>
+          ‹ Indietro
         </button>
       </section>
     );
@@ -343,6 +369,105 @@ export function TrovaTutto(p: { vaultKey: Uint8Array; fornitori: Fornitore[]; vo
       <button className="link" onClick={() => setEsito(null)}>
         Scegli un altro file
       </button>
+      <button className="link" onClick={p.onAnnulla}>
+        Annulla
+      </button>
+    </section>
+  );
+}
+
+/** Gruppi aperti all'inizio: quelli che quasi tutti hanno. Gli altri si aprono con un tocco. */
+const APERTE: Categoria[] = ['banca', 'e-mail', 'telefonia', 'assicurazione', 'pubblica amministrazione'];
+
+/** La strada senza file: si toccano i servizi che si usano e diventano voci. */
+function ScegliDaElenco(p: {
+  vaultKey: Uint8Array;
+  fornitori: Fornitore[];
+  giaPresenti: Set<string>;
+  onFatto: (aggiunte: number) => Promise<void>;
+  onIndietro: () => void;
+}) {
+  const gruppi = useMemo(
+    () => serviziDaScegliere(p.fornitori.map((f) => ({ slug: f.slug, nome: f.nome, categoria: f.categoria, domini: f.domini }))),
+    [p.fornitori],
+  );
+  const [scelti, setScelti] = useState<Set<string>>(new Set());
+  const [avanzamento, setAvanzamento] = useState<{ fatte: number; totale: number } | null>(null);
+  const [errore, setErrore] = useState<string | null>(null);
+  const tutti = gruppi.flatMap((g) => g.servizi);
+  const presente = (s: ServizioDaScegliere) => p.giaPresenti.has(s.chiave) || p.giaPresenti.has(s.dominio);
+  const daAggiungere = tutti.filter((s) => scelti.has(s.chiave) && !presente(s));
+
+  async function aggiungi() {
+    setErrore(null);
+    setAvanzamento({ fatte: 0, totale: daAggiungere.length });
+    try {
+      let fatte = 0;
+      for (const s of daAggiungere) {
+        await aggiungiVoce(p.vaultKey, {
+          tipo: 'account',
+          emergenza: false,
+          titolo: s.nome,
+          note: '',
+          fornitore: s.fornitore,
+          extra: { categoria: s.categoria, dominio: s.dominio },
+        });
+        fatte++;
+        setAvanzamento({ fatte, totale: daAggiungere.length });
+      }
+      await p.onFatto(fatte);
+    } catch (err) {
+      setErrore(err instanceof Error ? err.message : 'Salvataggio non riuscito');
+      setAvanzamento(null);
+    }
+  }
+
+  return (
+    <section className="passo larga">
+      <button className="link indietro" onClick={p.onIndietro}>
+        ‹ Indietro
+      </button>
+      <h1>Quali servizi usi?</h1>
+      <p>Tocca quelli che usi. Diventano voci della tua cassaforte: dopo potrai aggiungere le note per chi resta. Non ti chiediamo nessuna password.</p>
+      {gruppi.map((g) => (
+        <details key={g.categoria} className="gruppo-servizi" open={APERTE.includes(g.categoria)}>
+          <summary>{g.nome}</summary>
+          <div className="servizi">
+            {g.servizi.map((s) => (
+              <label key={s.chiave} className={`spunta servizio ${presente(s) ? 'gia' : ''}`}>
+                <input
+                  type="checkbox"
+                  disabled={presente(s)}
+                  checked={presente(s) || scelti.has(s.chiave)}
+                  onChange={(e) => {
+                    const n = new Set(scelti);
+                    if (e.target.checked) n.add(s.chiave);
+                    else n.delete(s.chiave);
+                    setScelti(n);
+                  }}
+                />
+                <span>
+                  {s.nome}
+                  {presente(s) && <span className="tenue"> – già nella cassaforte</span>}
+                </span>
+              </label>
+            ))}
+          </div>
+        </details>
+      ))}
+      <p className="tenue">Non trovi un servizio? Dopo lo aggiungi con «Aggiungi una voce».</p>
+      {errore && <p className="avviso">{errore}</p>}
+      <div className="barra-azione">
+        <button className="primario" disabled={daAggiungere.length === 0 || !!avanzamento} onClick={aggiungi}>
+          {avanzamento
+            ? `Cifro e salvo… ${avanzamento.fatte} di ${avanzamento.totale}`
+            : daAggiungere.length === 0
+              ? 'Tocca i servizi che usi'
+              : daAggiungere.length === 1
+                ? 'Aggiungi 1 voce'
+                : `Aggiungi ${daAggiungere.length} voci`}
+        </button>
+      </div>
     </section>
   );
 }

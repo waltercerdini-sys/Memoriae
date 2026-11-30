@@ -158,11 +158,11 @@ export const AIUTO: Record<PaginaAiuto, TestoAiuto> = {
   },
   trova: {
     titolo: 'Trova tutto',
-    quiPuoi: 'Preparare in pochi minuti l\'elenco dei tuoi account, partendo dal file delle password salvate nel browser. Le password non vengono mai lette né salvate.',
+    quiPuoi: 'Preparare in pochi minuti l\'elenco dei tuoi account. Nessuna password viene chiesta né salvata.',
     passi: () => [
-      'Scegli il tuo dispositivo (Mac, PC Windows, iPhone, Android) e segui i passi del programma dove hai le password.',
-      'Carica il file qui: MEMORIAE tiene solo il nome dei siti.',
-      'Scegli quali account aggiungere, poi cancella il file dal computer.',
+      'Il modo più semplice: «Scegli da un elenco» e tocca i servizi che usi (banca, telefono, cassa malati…).',
+      'Se sei pratico: «Parti dalle password salvate», esporti il file dal computer e MEMORIAE trova gli account da solo.',
+      'Dopo, apri ogni voce e scrivi le note per chi resta.',
     ],
     capitolo: 'Fare l\'elenco',
   },
@@ -237,7 +237,11 @@ export const AIUTO: Record<PaginaAiuto, TestoAiuto> = {
   fascicolo: {
     titolo: 'Fascicolo per il notaio',
     quiPuoi: 'Stampare un documento ordinato con i tuoi account, le persone e le volontà, senza password, da conservare con il testamento.',
-    passi: () => ['Tocca «Prepara il fascicolo (PDF)».', 'Nella pagina che si apre scegli «Salva come PDF» o stampa.', 'Portalo al notaio insieme al testamento.'],
+    passi: () => [
+      'Tocca «Scarica il PDF».',
+      'Sul computer lo trovi nella cartella Download; su iPhone si apre il menu Condividi: scegli «Salva in File» o Mail.',
+      'Portalo al notaio insieme al testamento.',
+    ],
     capitolo: 'Fare l\'elenco',
   },
   altri: {

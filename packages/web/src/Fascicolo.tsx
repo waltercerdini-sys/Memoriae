@@ -2,7 +2,9 @@ import { useState } from 'react';
 import type { Fornitore, Persona } from './api';
 import { NOME_RUOLO } from './Persone';
 import { statoVoce } from './prontezza';
+import { creaPdfFascicolo, nomeFileFascicolo } from './pdfFascicolo';
 import { apriPerStampa, esc } from './stampa';
+import { dispositivoAttuale } from './TrovaTutto';
 import { documentiDi, type Voce } from './vault';
 
 const VOLONTA: Record<string, string> = {
@@ -110,6 +112,55 @@ ${incomplete ? `<p class="nota">Al momento della stampa ${incomplete === 1 ? '1 
 
 export function Fascicolo(p: { proprietario: string; voci: Voce[]; persone: Persona[]; fornitori: Fornitore[]; onIndietro: () => void }) {
   const [conNote, setConNote] = useState(false);
+  const [preparo, setPreparo] = useState(false);
+  const [esito, setEsito] = useState<string | null>(null);
+  const [errore, setErrore] = useState<string | null>(null);
+
+  async function scarica() {
+    setEsito(null);
+    setErrore(null);
+    setPreparo(true);
+    try {
+      const blob = await creaPdfFascicolo({ ...p, conNote });
+      const nome = nomeFileFascicolo();
+      const dove = typeof navigator === 'undefined' ? 'altro' : dispositivoAttuale(navigator.userAgent, navigator.maxTouchPoints ?? 0);
+      const file = new File([blob], nome, { type: 'application/pdf' });
+      // Su iPhone e iPad si apre il menu Condividi: Salva in File, Mail, Stampa.
+      if (dove === 'iphone' && navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: 'Fascicolo per il notaio' });
+          setEsito('Fatto. Se hai scelto «Salva in File», lo trovi nell\'app File.');
+          return;
+        } catch (e) {
+          if ((e as Error).name === 'AbortError') {
+            setEsito('Nessun problema: tocca di nuovo «Scarica il PDF» quando vuoi.');
+            return;
+          }
+          // Condivisione non permessa: si scarica come file normale.
+        }
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = nome;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      setEsito(
+        dove === 'iphone'
+          ? 'Fatto. Tocca la freccia dei download in alto: il PDF si apre, poi tocca Condividi per salvarlo in File, mandarlo per e-mail o stamparlo.'
+          : dove === 'android'
+            ? `Fatto. Lo trovi nella cartella Download o nella notifica in alto: si chiama «${nome}».`
+            : `Fatto. Lo trovi nella cartella Download: si chiama «${nome}».`,
+      );
+    } catch (e) {
+      setErrore(e instanceof Error ? `Non sono riuscito a preparare il PDF: ${e.message}` : 'Non sono riuscito a preparare il PDF');
+    } finally {
+      setPreparo(false);
+    }
+  }
+
   return (
     <section className="passo">
       <button className="link indietro" onClick={p.onIndietro}>
@@ -135,15 +186,26 @@ export function Fascicolo(p: { proprietario: string; voci: Voce[]; persone: Pers
           <span className="tenue">Di solito no: le note possono contenere informazioni riservate, che è meglio lasciare cifrate in MEMORIAE.</span>
         </span>
       </label>
+      <button className="primario" disabled={p.voci.length === 0 || preparo} onClick={scarica}>
+        {preparo ? 'Preparo il PDF…' : 'Scarica il PDF'}
+      </button>
+      {p.voci.length === 0 && <p className="tenue">Aggiungi prima qualche voce alla cassaforte.</p>}
+      {esito && (
+        <p className="esito" role="status">
+          {esito}
+        </p>
+      )}
+      {errore && <p className="avviso">{errore}</p>}
+      <p className="tenue">
+        Il file contiene l'elenco dei tuoi account e delle tue volontà: conservalo con il testamento e non lasciarlo in giro sul computer.
+      </p>
       <button
-        className="primario"
+        className="link"
         disabled={p.voci.length === 0}
         onClick={() => apriPerStampa(`Fascicolo eredità digitale – ${p.proprietario}`, htmlFascicolo({ ...p, conNote }))}
       >
-        Prepara il fascicolo (PDF)
+        Preferisci stamparlo? Apri la pagina da stampare
       </button>
-      {p.voci.length === 0 && <p className="tenue">Aggiungi prima qualche voce alla cassaforte.</p>}
-      <p className="tenue">Si apre una pagina pronta da stampare: scegli «Salva come PDF» per avere il file.</p>
     </section>
   );
 }

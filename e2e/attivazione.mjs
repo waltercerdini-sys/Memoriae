@@ -10,6 +10,7 @@
  */
 import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const OUT = process.argv[2] ?? 'e2e-screenshot';
@@ -172,7 +173,14 @@ step('Rosa: prova generale con gli occhi di Marco');
 // Fascicolo per il notaio (scheda Protezione): si apre una pagina da stampare.
 await R.page.getByRole('tab', { name: 'Protezione' }).click();
 await R.page.getByRole('button', { name: /Fascicolo per il notaio/ }).click();
-const [fascicolo] = await Promise.all([R.page.context().waitForEvent('page'), R.page.getByRole('button', { name: 'Prepara il fascicolo (PDF)' }).click()]);
+// Il PDF si scarica con un tocco e dice dove trovarlo.
+const [pdf] = await Promise.all([R.page.waitForEvent('download'), R.page.getByRole('button', { name: 'Scarica il PDF' }).click()]);
+if (!/^MEMORIAE - Fascicolo per il notaio - .*\.pdf$/.test(pdf.suggestedFilename())) throw new Error(`Nome del PDF: ${pdf.suggestedFilename()}`);
+const byte = await readFile(await pdf.path());
+if (byte.subarray(0, 5).toString() !== '%PDF-' || byte.length < 3000) throw new Error('Il fascicolo non è un PDF valido');
+await R.page.getByText('Lo trovi nella cartella Download', { exact: false }).waitFor();
+// Resta anche la pagina da stampare.
+const [fascicolo] = await Promise.all([R.page.context().waitForEvent('page'), R.page.getByRole('button', { name: /Apri la pagina da stampare/ }).click()]);
 await fascicolo.getByRole('heading', { name: 'Eredità digitale di Rosa Bianchi' }).waitFor();
 await fascicolo.getByText('Non è un testamento e non lo sostituisce', { exact: false }).waitFor();
 await fascicolo.screenshot({ path: join(OUT, 'attivazione-rosa-06-fascicolo.png'), fullPage: true });

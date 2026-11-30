@@ -1034,3 +1034,28 @@ label.carica-file:focus-within {
 .invito-attivare { display: flex; flex-direction: column; gap: 0.6rem; }
 .invito-attivare p { margin: 0; }
 .invito-attivare .azioni { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+
+/* Trova tutto: due strade e l'elenco dei servizi da toccare. */
+.scelta-grande {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  width: 100%;
+  text-align: left;
+  padding: 1.1rem 1.2rem;
+  margin: 0 0 0.8rem;
+  border: 2px solid var(--accento);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--testo);
+  font: inherit;
+  cursor: pointer;
+}
+.scelta-grande strong { font-size: 1.15rem; color: var(--accento); }
+.scelta-grande span { color: var(--tenue); }
+.gruppo-servizi { border-top: 1px solid var(--sfondo2); padding: 0.6rem 0; }
+.gruppo-servizi summary { cursor: pointer; font-weight: 700; font-size: 1.1rem; padding: 0.3rem 0; }
+.servizi { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.2rem 1rem; padding-top: 0.4rem; }
+.servizio { min-height: 2.6rem; align-items: center; }
+.servizio.gia { opacity: 0.6; }
+.barra-azione { position: sticky; bottom: 0; background: var(--chiaro); padding: 0.8rem 0; }

@@ -384,3 +384,28 @@ function categoriaCatalogo(c: string): Categoria {
 export function totaleAnnuo(importiMensili: (number | undefined)[]): number {
   return Math.round(importiMensili.reduce<number>((s, x) => s + (x && x > 0 ? x : 0), 0) * 12);
 }
+
+/** Servizio da scegliere a mano (strada senza file): catalogo MEMORIAE più servizi noti, senza doppioni. */
+export interface ServizioDaScegliere {
+  chiave: string;
+  nome: string;
+  categoria: Categoria;
+  fornitore?: string;
+  dominio: string;
+}
+
+export function serviziDaScegliere(catalogo: ServizioCatalogo[]): { categoria: Categoria; nome: string; servizi: ServizioDaScegliere[] }[] {
+  const tutti: ServizioDaScegliere[] = [];
+  const domini = new Set<string>();
+  for (const s of catalogo) {
+    tutti.push({ chiave: s.slug, nome: s.nome, categoria: categoriaCatalogo(s.categoria), fornitore: s.slug, dominio: s.domini[0] ?? s.slug });
+    for (const d of s.domini) domini.add(d);
+  }
+  for (const n of NOTI) {
+    if (n.domini.some((d) => domini.has(d))) continue;
+    tutti.push({ chiave: n.domini[0]!, nome: n.nome, categoria: n.categoria, dominio: n.domini[0]! });
+  }
+  return (Object.keys(NOME_CATEGORIA) as Categoria[])
+    .map((c) => ({ categoria: c, nome: NOME_CATEGORIA[c], servizi: tutti.filter((s) => s.categoria === c).sort((a, b) => a.nome.localeCompare(b.nome, 'it')) }))
+    .filter((g) => g.servizi.length > 0);
+}

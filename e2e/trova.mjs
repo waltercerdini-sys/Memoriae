@@ -40,6 +40,8 @@ await page.getByRole('button', { name: 'Vai alla cassaforte' }).click();
 await page.getByText(/pronta al 10%/).waitFor();
 await page.getByRole('button', { name: 'Trova tutto' }).click();
 await page.getByRole('heading', { name: 'Trova tutto' }).waitFor();
+await shot('00-due-strade');
+await page.getByRole('button', { name: /Parti dalle password salvate/ }).click();
 await shot('01-istruzioni');
 
 const csv = [
@@ -86,6 +88,7 @@ step('prontezza e prossimi passi visibili');
 
 // Una seconda importazione non crea doppioni.
 await page.getByRole('button', { name: 'Trova tutto' }).click();
+await page.getByRole('button', { name: /Parti dalle password salvate/ }).click();
 await page.locator('input[type=file]').setInputFiles({ name: 'Chrome Passwords.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
 await page.getByText('Già nella cassaforte').first().waitFor();
 if (!(await page.getByRole('button', { name: 'Aggiungi 0 voci alla cassaforte' }).isDisabled())) throw new Error('Doppioni proposti');
@@ -93,5 +96,19 @@ step('seconda importazione: nessun doppione');
 
 if (fughe.length) throw new Error(`Password inviate al server: ${fughe.join(', ')}`);
 step('nessuna password è uscita dal browser');
+// La strada senza file: si toccano i servizi che si usano.
+await page.getByRole('button', { name: 'Annulla' }).click();
+await page.getByRole('button', { name: 'Trova tutto' }).click();
+await page.getByRole('button', { name: /Scegli da un elenco/ }).click();
+await page.getByRole('heading', { name: 'Quali servizi usi?' }).waitFor();
+await page.locator('label', { hasText: 'Helsana' }).getByText('già nella cassaforte').waitFor();
+await page.getByLabel('Sunrise').check();
+await page.getByLabel('La Mobiliare').check();
+await shot('06-elenco-servizi');
+await page.getByRole('button', { name: 'Aggiungi 2 voci' }).click();
+await page.getByRole('button', { name: /Sunrise/ }).waitFor();
+await page.getByRole('button', { name: /La Mobiliare/ }).waitFor();
+step('strada senza file: due servizi toccati, due voci nuove, niente doppioni');
+
 await browser.close();
 console.log('Trova tutto: prova superata');
