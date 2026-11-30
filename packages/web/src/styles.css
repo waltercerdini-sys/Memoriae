@@ -1065,3 +1065,14 @@ label.carica-file:focus-within {
 .anteprima-barra { position: sticky; top: 0; background: var(--chiaro); padding: 0.6rem 0; z-index: 2; display: flex; flex-direction: column; gap: 0.5rem; }
 .anteprima-barra p { margin: 0; }
 .anteprima-documento { width: 100%; min-height: 75vh; border: 1px solid var(--sfondo2); border-radius: 10px; background: #fff; }
+.visore-documento {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--chiaro);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: max(0.8rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(0.8rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+}
+.visore-documento .anteprima-documento { flex: 1 1 auto; min-height: 0; }

@@ -6,6 +6,7 @@ import { Inventario, type InvitoInSospeso } from './Inventario';
 import { PagamentoProva } from './Piano';
 import { PagamentoCarteProva } from './CartaMemoriae';
 import { Recupero } from './Recupero';
+import { VisoreDocumento } from './VisoreDocumento';
 import { PulsanteAiuto, useAiuto, type PaginaAiuto } from './aiuto';
 import { apriConPasskey, apriConPassword, creaCassaforte, metodoPer, type SegretoAccesso } from './vault';
 import { createPasskey, passkeysSupported, prfOnly, usePasskey } from './webauthn';
@@ -170,6 +171,7 @@ export function App() {
 
   return (
     <div className="pagina">
+      <VisoreDocumento />
       <header className="testata">
         <span className="marchio">MEMORIAE</span>
         <PulsanteAiuto />

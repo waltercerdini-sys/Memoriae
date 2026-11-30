@@ -37,26 +37,28 @@ export function paginaDocumento(titolo: string, corpoHtml: string): string {
   return `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(titolo)}</title><style>${STILE}</style></head><body>${corpoHtml}</body></html>`;
 }
 
-/** Apre il documento pronto da stampare. Se il browser blocca la finestra, lo scarica come file. */
+/**
+ * Apre il documento dentro MEMORIAE (nessuna nuova finestra: su iPhone il tasto Indietro faceva perdere l'accesso).
+ * Lo mostra il visore montato nell'app (VisoreDocumento), con «Stampa o salva come PDF» e «Torna a MEMORIAE».
+ */
 export function apriPerStampa(titolo: string, corpoHtml: string): void {
-  const html = `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(titolo)}</title><style>${STILE}</style></head><body>
-<div class="barra"><button onclick="window.print()">Stampa o salva come PDF</button><span>Nella finestra di stampa scegli «Salva come PDF» per avere il file.</span></div>
-${corpoHtml}
-</body></html>`;
-  const w = window.open('', '_blank');
-  if (w) {
-    w.document.open();
-    w.document.write(html);
-    w.document.close();
-    return;
-  }
-  const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${titolo.replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'documento'}.html`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  documentoAperto = { titolo, html: paginaDocumento(titolo, corpoHtml) };
+  for (const f of ascoltatori) f();
 }
+
+let documentoAperto: { titolo: string; html: string } | null = null;
+const ascoltatori = new Set<() => void>();
+export const visore = {
+  iscriviti(f: () => void) {
+    ascoltatori.add(f);
+    return () => ascoltatori.delete(f);
+  },
+  attuale: () => documentoAperto,
+  chiudi() {
+    documentoAperto = null;
+    for (const f of ascoltatori) f();
+  },
+};
 
 export interface DatiLettera {
   /** A chi va (nome dell'ente); l'indirizzo lo completa chi scrive. */

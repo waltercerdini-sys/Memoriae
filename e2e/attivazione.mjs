@@ -180,11 +180,14 @@ const byte = await readFile(await pdf.path());
 if (byte.subarray(0, 5).toString() !== '%PDF-' || byte.length < 3000) throw new Error('Il fascicolo non è un PDF valido');
 await R.page.getByText('Lo trovi nella cartella Download', { exact: false }).waitFor();
 // Resta anche la pagina da stampare.
-const [fascicolo] = await Promise.all([R.page.context().waitForEvent('page'), R.page.getByRole('button', { name: /Apri la pagina da stampare/ }).click()]);
+// La pagina da stampare si apre dentro MEMORIAE, senza nuove finestre.
+await R.page.getByRole('button', { name: /Apri la pagina da stampare/ }).click();
+const fascicolo = R.page.frameLocator('.visore-documento iframe');
 await fascicolo.getByRole('heading', { name: 'Eredità digitale di Rosa Bianchi' }).waitFor();
 await fascicolo.getByText('Non è un testamento e non lo sostituisce', { exact: false }).waitFor();
-await fascicolo.screenshot({ path: join(OUT, 'attivazione-rosa-06-fascicolo.png'), fullPage: true });
-await fascicolo.close();
+await R.page.getByRole('button', { name: 'Stampa o salva come PDF' }).waitFor();
+await R.page.screenshot({ path: join(OUT, 'attivazione-rosa-06-fascicolo.png') });
+await R.page.getByRole('button', { name: '‹ Torna a MEMORIAE' }).click();
 await R.page.getByRole('button', { name: '‹ Indietro' }).click();
 step('Rosa: fascicolo per il notaio pronto da stampare');
 await R.page.getByRole('tab', { name: 'Protezione' }).click();
@@ -241,11 +244,12 @@ step('Anna: cassaforte aperta nel suo browser, pacchetto di Marco consegnato');
 // I primi 30 giorni: spunte condivise e lettere pronte.
 await A.page.getByRole('heading', { name: 'I primi 30 giorni' }).waitFor();
 const passo = A.page.locator('.passi-primi-giorni li', { hasText: "Avvisare l'AVS" });
-const [letteraAvs] = await Promise.all([A.page.context().waitForEvent('page'), passo.getByRole('button', { name: 'Prepara la lettera' }).click()]);
+await passo.getByRole('button', { name: 'Prepara la lettera' }).click();
+const letteraAvs = A.page.frameLocator('.visore-documento iframe');
 await letteraAvs.getByText('Oggetto: Comunicazione di decesso e richiesta di rendite per superstiti').waitFor();
 await letteraAvs.getByText('Rosa Bianchi', { exact: false }).first().waitFor();
-await letteraAvs.screenshot({ path: join(OUT, 'attivazione-anna-04-lettera-avs.png'), fullPage: true });
-await letteraAvs.close();
+await A.page.screenshot({ path: join(OUT, 'attivazione-anna-04-lettera-avs.png') });
+await A.page.getByRole('button', { name: '‹ Torna a MEMORIAE' }).click();
 await passo.getByRole('checkbox').check();
 await passo.getByText(/Fatto \(Anna Verdi/).waitFor();
 await A.shot('04-primi-giorni');
