@@ -239,7 +239,7 @@ export const AIUTO: Record<PaginaAiuto, TestoAiuto> = {
     quiPuoi: 'Stampare un documento ordinato con i tuoi account, le persone e le volontà, senza password, da conservare con il testamento.',
     passi: () => [
       'Tocca «Scarica il PDF» (su iPhone «Apri il PDF»).',
-      'Sul computer lo trovi nella cartella Download; su iPhone si apre a tutto schermo: tocca Condividi e scegli «Salva in File» o Mail.',
+      'Sul computer lo trovi nella cartella Download; su iPhone lo vedi subito: tocca «Salva o manda il PDF» e scegli «Salva in File» o Mail.',
       'Portalo al notaio insieme al testamento.',
     ],
     capitolo: 'Fare l\'elenco',

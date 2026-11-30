@@ -1059,3 +1059,9 @@ label.carica-file:focus-within {
 .servizio { min-height: 2.6rem; align-items: center; }
 .servizio.gia { opacity: 0.6; }
 .barra-azione { position: sticky; bottom: 0; background: var(--chiaro); padding: 0.8rem 0; }
+
+/* Anteprima del fascicolo su iPhone, dentro l'app. */
+.anteprima-pdf { display: flex; flex-direction: column; gap: 0.8rem; min-height: 80vh; }
+.anteprima-barra { position: sticky; top: 0; background: var(--chiaro); padding: 0.6rem 0; z-index: 2; display: flex; flex-direction: column; gap: 0.5rem; }
+.anteprima-barra p { margin: 0; }
+.anteprima-documento { width: 100%; min-height: 75vh; border: 1px solid var(--sfondo2); border-radius: 10px; background: #fff; }

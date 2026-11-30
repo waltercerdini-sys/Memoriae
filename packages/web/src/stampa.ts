@@ -32,6 +32,11 @@ const STILE = `
   @media print { .barra { display: none; } body { padding: 0; } }
 `;
 
+/** Il documento come pagina completa (per l'anteprima dentro l'app). */
+export function paginaDocumento(titolo: string, corpoHtml: string): string {
+  return `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(titolo)}</title><style>${STILE}</style></head><body>${corpoHtml}</body></html>`;
+}
+
 /** Apre il documento pronto da stampare. Se il browser blocca la finestra, lo scarica come file. */
 export function apriPerStampa(titolo: string, corpoHtml: string): void {
   const html = `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(titolo)}</title><style>${STILE}</style></head><body>

@@ -3,7 +3,7 @@ import type { Fornitore, Persona } from './api';
 import { NOME_RUOLO } from './Persone';
 import { statoVoce } from './prontezza';
 import { creaPdfFascicolo, nomeFileFascicolo } from './pdfFascicolo';
-import { apriPerStampa, esc } from './stampa';
+import { apriPerStampa, esc, paginaDocumento } from './stampa';
 import { dispositivoAttuale } from './TrovaTutto';
 import { documentiDi, type Voce } from './vault';
 
@@ -115,6 +115,7 @@ export function Fascicolo(p: { proprietario: string; voci: Voce[]; persone: Pers
   const [preparo, setPreparo] = useState(false);
   const [esito, setEsito] = useState<string | null>(null);
   const [errore, setErrore] = useState<string | null>(null);
+  const [anteprima, setAnteprima] = useState<{ file: File; html: string } | null>(null);
 
   const suIphone = typeof navigator !== 'undefined' && dispositivoAttuale(navigator.userAgent, navigator.maxTouchPoints ?? 0) === 'iphone';
 
@@ -122,37 +123,13 @@ export function Fascicolo(p: { proprietario: string; voci: Voce[]; persone: Pers
     setEsito(null);
     setErrore(null);
     setPreparo(true);
-    const dove = typeof navigator === 'undefined' ? 'altro' : dispositivoAttuale(navigator.userAgent, navigator.maxTouchPoints ?? 0);
-    // Su iPhone e iPad il PDF si apre a tutto schermo in una nuova scheda: la scheda va aperta subito,
-    // nel tocco, altrimenti Safari la blocca; il PDF ci arriva appena è pronto.
-    const scheda = dove === 'iphone' ? window.open('', '_blank') : null;
-    if (scheda) scheda.document.write('<p style="font:20px -apple-system,sans-serif;padding:2rem">Preparo il fascicolo…</p>');
     try {
       const blob = await creaPdfFascicolo({ ...p, conNote });
       const nome = nomeFileFascicolo();
-      if (scheda) {
-        const url = URL.createObjectURL(blob);
-        scheda.location.href = url;
-        setTimeout(() => URL.revokeObjectURL(url), 10 * 60_000);
-        setEsito(
-          'Il fascicolo si è aperto in una nuova scheda. Per conservarlo tocca Condividi (il quadrato con la freccia) e scegli «Salva in File»; da lì puoi anche mandarlo per e-mail o stamparlo. Per tornare a MEMORIAE chiudi quella scheda.',
-        );
+      // Su iPhone e iPad: anteprima dentro MEMORIAE (senza lasciare l'app) e un pulsante chiaro per salvarlo.
+      if (suIphone) {
+        setAnteprima({ file: new File([blob], nome, { type: 'application/pdf' }), html: paginaDocumento('Fascicolo', htmlFascicolo({ ...p, conNote })) });
         return;
-      }
-      const file = new File([blob], nome, { type: 'application/pdf' });
-      // iPhone che non ha lasciato aprire la scheda: menu Condividi.
-      if (dove === 'iphone' && navigator.canShare?.({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file], title: 'Fascicolo per il notaio' });
-          setEsito('Fatto. Se hai scelto «Salva in File», lo trovi nell\'app File.');
-          return;
-        } catch (e) {
-          if ((e as Error).name === 'AbortError') {
-            setEsito('Nessun problema: tocca di nuovo il pulsante quando vuoi.');
-            return;
-          }
-          // Condivisione non permessa: si scarica come file normale.
-        }
       }
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -163,18 +140,27 @@ export function Fascicolo(p: { proprietario: string; voci: Voce[]; persone: Pers
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
       setEsito(
-        dove === 'iphone'
-          ? 'Fatto. Tocca la freccia dei download in alto: il PDF si apre, poi tocca Condividi per salvarlo in File, mandarlo per e-mail o stamparlo.'
-          : dove === 'android'
+        dispositivoAttuale(navigator.userAgent, navigator.maxTouchPoints ?? 0) === 'android'
             ? `Fatto. Lo trovi nella cartella Download o nella notifica in alto: si chiama «${nome}».`
             : `Fatto. Lo trovi nella cartella Download: si chiama «${nome}».`,
       );
     } catch (e) {
-      scheda?.close();
       setErrore(e instanceof Error ? `Non sono riuscito a preparare il PDF: ${e.message}` : 'Non sono riuscito a preparare il PDF');
     } finally {
       setPreparo(false);
     }
+  }
+
+  if (anteprima) {
+    return (
+      <AnteprimaPdf
+        anteprima={anteprima}
+        onChiudi={(salvato) => {
+          setAnteprima(null);
+          if (salvato) setEsito('Fatto. Se hai scelto «Salva in File», lo trovi nell\'app File.');
+        }}
+      />
+    );
   }
 
   return (
@@ -222,6 +208,47 @@ export function Fascicolo(p: { proprietario: string; voci: Voce[]; persone: Pers
       >
         Preferisci stamparlo? Apri la pagina da stampare
       </button>
+    </section>
+  );
+}
+
+/** Su iPhone: il fascicolo si vede dentro MEMORIAE; «Salva o manda il PDF» apre il menu Condividi. */
+function AnteprimaPdf(p: { anteprima: { file: File; html: string }; onChiudi: (salvato: boolean) => void }) {
+  const [errore, setErrore] = useState<string | null>(null);
+  async function salva() {
+    setErrore(null);
+    const f = p.anteprima.file;
+    try {
+      if (navigator.canShare?.({ files: [f] })) {
+        await navigator.share({ files: [f], title: 'Fascicolo per il notaio' });
+        p.onChiudi(true);
+        return;
+      }
+      const url = URL.createObjectURL(f);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = f.name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') setErrore('Non sono riuscito ad aprire il menu Condividi. Riprova.');
+    }
+  }
+  return (
+    <section className="anteprima-pdf">
+      <div className="anteprima-barra">
+        <button className="link indietro" onClick={() => p.onChiudi(false)}>
+          ‹ Torna a MEMORIAE
+        </button>
+        <button className="primario" onClick={salva}>
+          Salva o manda il PDF
+        </button>
+        <p className="tenue">Si apre il menu Condividi: scegli «Salva in File» per conservarlo, oppure Mail o Stampa.</p>
+        {errore && <p className="avviso">{errore}</p>}
+      </div>
+      <iframe className="anteprima-documento" title="Fascicolo per il notaio" sandbox="" srcDoc={p.anteprima.html} />
     </section>
   );
 }
