@@ -13,6 +13,7 @@ import { TrovaTutto } from './TrovaTutto';
 import { dataLunga, FoglioLettera, NuovaLettera, nomiDestinatari } from './Lettere';
 import { Persone } from './Persone';
 import { dimenticaPianoScelto, pianoScelto } from './pianoScelto';
+import { prendiCodiceRegalo } from './regalo';
 import { Anteprima } from './Anteprima';
 import { Fascicolo } from './Fascicolo';
 import { LibroRicordi } from './LibroRicordi';
@@ -101,6 +102,19 @@ export function Inventario({
     setVista({ tipo: 'dettaglio', id });
   };
   const [piano, setPiano] = useState<StatoPiano | null>(null);
+  const [esitoRegalo, setEsitoRegalo] = useState<{ ok: boolean; testo: string } | null>(null);
+  // Arrivati con un regalo (?regalo=RG-…): si attiva da solo appena si entra nella cassaforte.
+  useEffect(() => {
+    const codice = prendiCodiceRegalo();
+    if (!codice) return;
+    api
+      .riscattaRegalo(codice)
+      .then((r) => {
+        setEsitoRegalo({ ok: true, testo: `Il tuo regalo è attivo: MEMORIAE è tua fino al ${new Date(r.validoFinoAl).toLocaleDateString('it-CH', { day: 'numeric', month: 'long', year: 'numeric' })}.` });
+        api.abbonamento().then(setPiano).catch(() => undefined);
+      })
+      .catch((e) => setEsitoRegalo({ ok: false, testo: `Il codice regalo non si è attivato: ${e instanceof Error ? e.message : 'riprova dalla pagina «Il tuo piano»'}` }));
+  }, []);
   const [controlloAttivo, setControlloAttivo] = useState(true);
   const [errore, setErrore] = useState<string | null>(null);
   const [esito, setEsito] = useState<string | null>(null);
@@ -478,6 +492,11 @@ export function Inventario({
   return (
     <section className="passo larga">
       <h1>La cassaforte di {utente.nome.split(' ')[0]}</h1>
+      {esitoRegalo && (
+        <p className={esitoRegalo.ok ? 'riquadro evidenza' : 'avviso'} role="status">
+          {esitoRegalo.testo}
+        </p>
+      )}
       <RigaPiano st={piano} onApri={() => setVista({ tipo: 'piano' })} />
       <InvitoAttivare
         st={piano}
@@ -659,8 +678,8 @@ export function Inventario({
             <div className="riquadro evidenza">
               <h2>Cominciamo dall'elenco</h2>
               <p>
-                Il modo più veloce: <strong>Trova tutto</strong> legge l'elenco delle password del tuo computer (senza tenere le password) e
-                prepara in pochi minuti l'elenco di banche, posta, assicurazioni e abbonamenti.
+                Il modo più veloce: con <strong>Trova tutto</strong> tocchi da una lista i servizi che usi (banche, posta, cassa malati,
+                telefono…) e diventano voci della tua cassaforte. Nessuna password.
               </p>
               <button className="primario" onClick={() => setVista({ tipo: 'trova' })}>
                 Trova tutto

@@ -496,3 +496,25 @@ export const trialCheckouts = pgTable('trial_checkouts', {
   paidAt: timestamp('paid_at', { withTimezone: true }),
   createdAt: createdAt(),
 });
+
+/** MEMORIAE in regalo: chi regala compra uno o più anni (anche senza avere una cassaforte). */
+export const giftOrders = pgTable('gift_orders', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  buyerName: text('buyer_name').notNull(),
+  buyerEmail: text('buyer_email').notNull(),
+  quantity: integer('quantity').notNull(),
+  amountChf: integer('amount_chf').notNull(),
+  paidAt: timestamp('paid_at', { withTimezone: true }),
+  createdAt: createdAt(),
+});
+
+/** Un codice regalo = un anno del piano Essenziale per chi lo attiva. */
+export const giftCodes = pgTable('gift_codes', {
+  code: text('code').primaryKey(),
+  orderId: uuid('order_id')
+    .notNull()
+    .references(() => giftOrders.id, { onDelete: 'cascade' }),
+  redeemedBy: uuid('redeemed_by').references(() => users.id, { onDelete: 'set null' }),
+  redeemedAt: timestamp('redeemed_at', { withTimezone: true }),
+  createdAt: createdAt(),
+});

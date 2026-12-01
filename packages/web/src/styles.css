@@ -1076,3 +1076,8 @@ label.carica-file:focus-within {
   padding: max(0.8rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(0.8rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
 }
 .visore-documento .anteprima-documento { flex: 1 1 auto; min-height: 0; }
+
+/* MEMORIAE in regalo */
+.codici-regalo { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+.codici-regalo li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; background: #fff; border: 2px dashed var(--accento); border-radius: 12px; padding: 0.8rem 1rem; }
+.codici-regalo .codice-regalo { font-family: 'Courier New', monospace; font-weight: 700; font-size: 1.2rem; letter-spacing: 0.06em; }

@@ -29,6 +29,7 @@ export default defineConfig(({ command }) => ({
         condizioni: resolve(import.meta.dirname, 'condizioni.html'),
         privacy: resolve(import.meta.dirname, 'privacy.html'),
         noteLegali: resolve(import.meta.dirname, 'note-legali.html'),
+        professionisti: resolve(import.meta.dirname, 'professionisti.html'),
       },
     },
   },

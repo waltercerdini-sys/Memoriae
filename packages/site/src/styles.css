@@ -683,3 +683,29 @@ mark.da-completare {
 }
 .carta-marchio { font-weight: 800; letter-spacing: 0.3em; font-size: 0.8rem; color: #a9d3bf; }
 .carta-frase { font-family: 'Domine', Georgia, serif; font-size: 1.15rem; line-height: 1.25; }
+
+/* --- Pagina per fiduciarie e notai ---------------------------------------- */
+.apertura.professionisti .giro { grid-template-columns: minmax(0, 1fr); max-width: 860px; }
+.occhiello { margin: 0 0 8px; font-weight: 700; color: var(--verde); }
+.bottone.secondario { background: transparent; color: var(--verde); border: 2px solid var(--verde); }
+.apertura .azioni { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.elenco-punti { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 12px; line-height: 1.55; }
+.biglietto {
+  margin: 0;
+  justify-self: center;
+  width: min(100%, 360px);
+  aspect-ratio: 4 / 3;
+  border-radius: 16px;
+  background: #23362f;
+  color: #f7f5ef;
+  padding: 1.6rem;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 18px 40px rgba(35, 54, 47, 0.28);
+  transform: rotate(2deg);
+}
+.biglietto-frase { font-family: 'Domine', Georgia, serif; font-size: 1.35rem; line-height: 1.25; }
+.biglietto-codice { font-family: 'Courier New', monospace; font-weight: 700; font-size: 1.2rem; letter-spacing: 0.08em; border: 2px dashed #a9d3bf; border-radius: 10px; padding: 0.5rem 0.8rem; align-self: flex-start; }
+.biglietto-piccolo { font-size: 0.8rem; color: #a9d3bf; }

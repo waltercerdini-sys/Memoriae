@@ -4,9 +4,10 @@ import { auditLog, cardOrders, users } from '../db/schema';
 import type { Mailer } from '../mail/mailer';
 import type { IndirizzoSpedizione } from '../payments/provider';
 
-/** Ordine pagato: si registra l'indirizzo e si conferma per e-mail. Una sola volta per ordine. */
 /** Carte in prenotazione: da quando partono le spedizioni (per esempio «gennaio 2027»), o null se partono subito. */
 export const spedizioneCarte: { da: string | null } = { da: null };
+
+/** Ordine pagato: si registra l'indirizzo e si conferma per e-mail. Una sola volta per ordine. */
 
 export async function markCardOrderPaid(db: Database, mailer: Mailer, orderId: string, a: IndirizzoSpedizione | null): Promise<boolean> {
   const [o] = await db

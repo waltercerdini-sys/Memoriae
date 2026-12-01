@@ -15,6 +15,8 @@ import { ricordiRoutes } from './routes/ricordi';
 import { cardRoutes } from './routes/cards';
 import { personRoutes } from './routes/persons';
 import { recoveryRoutes } from './routes/recovery';
+import { origineRegali } from './payments/regali';
+import { regaliRoutes } from './routes/regali';
 import { spedizioneCarte } from './cards/orders';
 import type { KeyCustody } from './storage/custody';
 import { vaultRoutes } from './routes/vault';
@@ -98,6 +100,8 @@ export function buildApp({ db, passkeys, blobs, mailer, custody, appOrigin, cook
   app.register(ricordiRoutes, { db });
   const pagamenti = payments ?? new TrialProvider(trialCheckoutFactory(db), appOrigin);
   app.register(billingRoutes, { db, mailer, appOrigin, payments: pagamenti });
+  app.register(regaliRoutes, { db, mailer, appOrigin, payments: pagamenti });
+  origineRegali.app = appOrigin;
   app.register(cardRoutes, {
     db,
     mailer,

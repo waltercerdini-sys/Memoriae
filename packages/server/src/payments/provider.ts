@@ -37,6 +37,16 @@ export interface CardCheckoutRequest {
   cancelUrl: string;
 }
 
+/** MEMORIAE in regalo: un anno del piano Essenziale, pagato una volta da chi regala. */
+export interface GiftCheckoutRequest {
+  orderId: string;
+  email: string;
+  quantity: number;
+  chfCadauno: number;
+  successUrl: string;
+  cancelUrl: string;
+}
+
 export interface IndirizzoSpedizione {
   nome: string;
   /** Presso (c/o), per esempio una casa per anziani o un parente. */
@@ -64,6 +74,7 @@ export type PaymentEvent =
   | { id: string; kind: 'checkout-completato'; userId: string; customerId: string; subscriptionId: string | null; plan: Plan | null }
   | { id: string; kind: 'pagamento-fallito'; customerId: string }
   | { id: string; kind: 'carte-pagate'; orderId: string; spedizione: IndirizzoSpedizione | null }
+  | { id: string; kind: 'regali-pagati'; orderId: string }
   | { id: string; kind: 'ignorato'; type: string };
 
 export interface PaymentProvider {
@@ -71,6 +82,8 @@ export interface PaymentProvider {
   createCheckout(req: CheckoutRequest): Promise<{ url: string }>;
   /** Pagamento unico per le carte NFC, con l'indirizzo di spedizione chiesto dal fornitore. */
   createCardCheckout(req: CardCheckoutRequest): Promise<{ url: string }>;
+  /** Pagamento unico per i regali (codici da un anno), anche per chi non ha una cassaforte. */
+  createGiftCheckout(req: GiftCheckoutRequest): Promise<{ url: string }>;
   /** Pagina del fornitore per cambiare metodo di pagamento, scaricare ricevute o disdire. */
   createPortal(customerId: string, returnUrl: string): Promise<{ url: string }>;
   /** Verifica la firma e traduce l'evento. Lancia un errore se la firma non è valida. */
@@ -192,6 +205,22 @@ export class StripeProvider implements PaymentProvider {
     return { url: s.url };
   }
 
+  async createGiftCheckout(req: GiftCheckoutRequest) {
+    const s = await this.post<{ url: string }>('checkout/sessions', {
+      mode: 'payment',
+      'line_items[0][price_data][currency]': 'chf',
+      'line_items[0][price_data][unit_amount]': req.chfCadauno * 100,
+      'line_items[0][price_data][product_data][name]': 'MEMORIAE in regalo – un anno, piano Essenziale',
+      'line_items[0][quantity]': req.quantity,
+      customer_email: req.email,
+      'metadata[regalo]': req.orderId,
+      locale: 'it',
+      success_url: req.successUrl,
+      cancel_url: req.cancelUrl,
+    });
+    return { url: s.url };
+  }
+
   async createPortal(customerId: string, returnUrl: string) {
     const s = await this.post<{ url: string }>('billing_portal/sessions', { customer: customerId, return_url: returnUrl, locale: 'it' });
     return { url: s.url };
@@ -204,6 +233,7 @@ export class StripeProvider implements PaymentProvider {
     const plan = (p: unknown): Plan | null => (p === 'essenziale' || p === 'famiglia' ? p : null);
     switch (ev.type) {
       case 'checkout.session.completed':
+        if (o.metadata?.regalo) return { id: ev.id, kind: 'regali-pagati', orderId: String(o.metadata.regalo) };
         if (o.metadata?.ordineCarte) {
           const sd = o.collected_information?.shipping_details ?? o.shipping_details ?? null;
           const a = sd?.address;
@@ -268,6 +298,11 @@ export class TrialProvider implements PaymentProvider {
   /** In prova l'app mostra una pagina che chiede l'indirizzo, come farebbe Stripe. */
   async createCardCheckout(req: CardCheckoutRequest) {
     return { url: `${this.appOrigin}/?ordine-carte=${req.orderId}` };
+  }
+
+  /** In prova la pagina del regalo mostra un pulsante «Paga (prova)». */
+  async createGiftCheckout(req: GiftCheckoutRequest) {
+    return { url: `${this.appOrigin}/regala?prova=${req.orderId}` };
   }
 
   async createPortal(_customerId: string, returnUrl: string) {

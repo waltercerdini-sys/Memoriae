@@ -11,6 +11,7 @@ import { PulsanteAiuto, useAiuto, type PaginaAiuto } from './aiuto';
 import { apriConPasskey, apriConPassword, creaCassaforte, metodoPer, type SegretoAccesso } from './vault';
 import { createPasskey, passkeysSupported, prfOnly, usePasskey } from './webauthn';
 import { DoveSalvarePasskey } from './passkeyGuida';
+import { codiceRegaloInSospeso } from './regalo';
 
 type Schermata =
   | { nome: 'caricamento' }
@@ -308,6 +309,12 @@ function Benvenuto(p: { supportato: boolean; onCrea: () => void; onAccedi: () =>
         Un posto sicuro per l'elenco dei tuoi account, i documenti importanti e le tue volontà. Tutto viene cifrato su questo
         dispositivo: nemmeno noi possiamo leggerlo.
       </p>
+      {codiceRegaloInSospeso() && (
+        <p className="riquadro evidenza">
+          <strong>Hai ricevuto MEMORIAE in regalo.</strong> Crea la tua cassaforte con il telefono: il regalo, un anno di MEMORIAE, si attiva da solo
+          appena sei dentro. Se hai già una cassaforte, entra con «Ho già una cassaforte».
+        </p>
+      )}
       {(() => {
         const sc = pianoScelto();
         return sc && sc !== 'prova' ? (

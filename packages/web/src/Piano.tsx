@@ -274,6 +274,12 @@ export function Piano({ onIndietro }: { onIndietro: () => void }) {
         Il pagamento avviene sulla pagina sicura del servizio di pagamento: MEMORIAE non vede né conserva i dati della tua carta o del tuo conto.
         {prova && ' In questa versione di prova il pagamento è simulato: non si muove denaro.'}
       </p>
+      <CodiceRegalo
+        onAttivato={async (fino) => {
+          setEsito(`Regalo attivato: MEMORIAE è tua fino al ${data(fino)}.`);
+          setSt(await api.abbonamento());
+        }}
+      />
       {esito && <p className="esito">{esito}</p>}
       {errore && <p className="avviso">{errore}</p>}
     </section>
@@ -319,5 +325,49 @@ export function PagamentoProva({ id }: { id: string }) {
         Annulla
       </button>
     </section>
+  );
+}
+
+/** «Hai un codice regalo?»: si scrive il codice ricevuto e si attiva un anno di MEMORIAE. */
+function CodiceRegalo(p: { onAttivato: (fino: string) => Promise<void> }) {
+  const [aperto, setAperto] = useState(false);
+  const [codice, setCodice] = useState('');
+  const [occupato, setOccupato] = useState(false);
+  const [errore, setErrore] = useState<string | null>(null);
+  if (!aperto) {
+    return (
+      <button className="link" onClick={() => setAperto(true)}>
+        Hai un codice regalo?
+      </button>
+    );
+  }
+  return (
+    <form
+      className="riquadro"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setErrore(null);
+        setOccupato(true);
+        try {
+          const r = await api.riscattaRegalo(codice);
+          setAperto(false);
+          setCodice('');
+          await p.onAttivato(r.validoFinoAl);
+        } catch (err) {
+          setErrore(err instanceof Error ? err.message : 'Il codice non si è attivato');
+        } finally {
+          setOccupato(false);
+        }
+      }}
+    >
+      <label>
+        Codice regalo
+        <input value={codice} onChange={(e) => setCodice(e.target.value)} placeholder="RG-XXXX-XXXX" autoCapitalize="characters" autoComplete="off" required />
+      </label>
+      {errore && <p className="avviso">{errore}</p>}
+      <button className="primario" type="submit" disabled={occupato || !codice.trim()}>
+        {occupato ? 'Un momento…' : 'Attiva il regalo'}
+      </button>
+    </form>
   );
 }

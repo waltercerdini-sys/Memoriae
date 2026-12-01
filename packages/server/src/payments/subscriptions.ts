@@ -1,4 +1,5 @@
 import { markCardOrderPaid } from '../cards/orders';
+import { markGiftOrderPaid, origineRegali } from './regali';
 import { and, count, eq, gt, isNull, lte, notInArray } from 'drizzle-orm';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { Database } from '../db/client';
@@ -157,6 +158,8 @@ export async function applyPaymentEvent(db: Database, mailer: Mailer, ev: Paymen
   if (ev.kind === 'ignorato') return 'ignorato';
 
   if (ev.kind === 'carte-pagate') return (await markCardOrderPaid(db, mailer, ev.orderId, ev.spedizione)) ? 'applicato' : 'ignorato';
+
+  if (ev.kind === 'regali-pagati') return (await markGiftOrderPaid(db, mailer, origineRegali.app, ev.orderId)) ? 'applicato' : 'ignorato';
 
   if (ev.kind === 'checkout-completato') {
     if (!ev.userId) return 'ignorato';

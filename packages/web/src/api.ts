@@ -394,6 +394,12 @@ export const api = {
   sonoQuiDaEmail: (token: string) => call<{ ok: true }>('POST', `/v1/sono-qui/${token}`),
   piani: () => call<{ piani: OffertaPiano[]; pagamentoDiProva: boolean }>('GET', '/v1/piani'),
   abbonamento: () => call<StatoPiano>('GET', '/v1/abbonamento'),
+  prezzoRegalo: () => call<{ chf: number; pagamentoDiProva: boolean }>('GET', '/v1/regali/prezzo'),
+  ordinaRegali: (b: { nome: string; email: string; quantita: number }) => call<{ url: string }>('POST', '/v1/regali/ordina', b),
+  ordineRegali: (id: string) =>
+    call<{ quantita: number; chf: number; pagato: boolean; email: string; codici: { codice: string; usato: boolean; collegamento: string }[] }>('GET', `/v1/regali/${id}`),
+  pagaRegaliProva: (id: string) => call<{ ok: true }>('POST', `/v1/regali/${id}/paga-prova`),
+  riscattaRegalo: (codice: string) => call<{ validoFinoAl: string }>('POST', '/v1/regalo/riscatta', { codice }),
   paga: (piano: Piano) => call<{ url: string }>('POST', '/v1/abbonamento/checkout', { piano }),
   gestisciPagamento: () => call<{ url: string }>('POST', '/v1/abbonamento/gestisci'),
   famiglia: (email: string | null) => call<{ ok: true }>('PUT', '/v1/abbonamento/famiglia', { email }),
