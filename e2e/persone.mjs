@@ -83,7 +83,7 @@ await A.shot('01-invito');
 await creaCassaforte(A.page, 'Anna Verdi', emailAnna);
 await A.page.getByRole('button', { name: 'Accetta' }).click();
 await A.page.getByText('Hai accettato').waitFor();
-await A.page.getByText('Sei persona di fiducia o destinatario per: Rosa Bianchi').waitFor();
+await A.page.getByText('Sei persona di fiducia di Rosa Bianchi: per te è gratuito', { exact: false }).waitFor();
 await A.shot('02-accettato');
 step('Anna: invito accettato');
 
