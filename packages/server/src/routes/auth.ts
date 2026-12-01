@@ -36,6 +36,14 @@ export function requireUser(db: Database) {
 const RegistrationStart = z.object({
   nome: z.string().trim().min(1).max(120),
   email: z.string().trim().toLowerCase().email().max(254),
+  /** Collegamento da cui è arrivato (?da=…): solo lettere minuscole, cifre e trattini. */
+  provenienza: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9-]{1,40}$/)
+    .optional()
+    .catch(undefined),
 });
 const Verify = z.object({ challengeId: z.string().uuid(), risposta: z.record(z.string(), z.unknown()) });
 
@@ -62,15 +70,19 @@ export async function authRoutes(app: FastifyInstance, opts: AuthRouteOptions) {
   app.post('/v1/registrazione/opzioni', async (req, reply) => {
     const body = RegistrationStart.safeParse(req.body);
     if (!body.success) return reply.code(400).send({ errore: 'Nome o e-mail non validi' });
-    const { nome, email } = body.data;
+    const { nome, email, provenienza } = body.data;
 
     let [user] = await db.select().from(users).where(eq(users.email, email)).limit(1);
     if (user) {
       const creds = await db.select({ id: passkeyCredentials.id }).from(passkeyCredentials).where(eq(passkeyCredentials.userId, user.id)).limit(1);
       if (creds.length > 0) return reply.code(409).send({ errore: 'Esiste già un account con questa e-mail: accedi' });
-      [user] = await db.update(users).set({ name: nome }).where(eq(users.id, user.id)).returning();
+      [user] = await db
+        .update(users)
+        .set({ name: nome, ...(provenienza && !user.source ? { source: provenienza } : {}) })
+        .where(eq(users.id, user.id))
+        .returning();
     } else {
-      [user] = await db.insert(users).values({ name: nome, email }).returning();
+      [user] = await db.insert(users).values({ name: nome, email, source: provenienza ?? null }).returning();
     }
     const u = user!;
     const options = await passkeys.registrationOptions({ id: u.id, email: u.email, name: u.name }, []);

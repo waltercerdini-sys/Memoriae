@@ -326,7 +326,7 @@ mark.da-completare {
   gap: 36px;
 }
 
-.passi li {
+.passi > li {
   counter-increment: passo;
   display: flex;
   flex-direction: column;
@@ -334,7 +334,7 @@ mark.da-completare {
   min-width: 0;
 }
 
-.passi li::before {
+.passi > li::before {
   content: counter(passo);
   font-family: var(--serif);
   font-size: 2.6rem;
@@ -709,3 +709,11 @@ mark.da-completare {
 .biglietto-frase { font-family: 'Domine', Georgia, serif; font-size: 1.35rem; line-height: 1.25; }
 .biglietto-codice { font-family: 'Courier New', monospace; font-weight: 700; font-size: 1.2rem; letter-spacing: 0.08em; border: 2px dashed #a9d3bf; border-radius: 10px; padding: 0.5rem 0.8rem; align-self: flex-start; }
 .biglietto-piccolo { font-size: 0.8rem; color: #a9d3bf; }
+
+/* --- Pagina «Come cominciare» --------------------------------------------- */
+.riquadro-regalo { margin: 20px 0; padding: 16px 18px; border: 2px dashed var(--verde); border-radius: 14px; line-height: 1.55; }
+.riquadro-regalo strong { display: block; margin-bottom: 4px; }
+.passi.verticali { grid-template-columns: minmax(0, 1fr); max-width: 760px; }
+.passi.verticali .elenco-punti { margin-top: 10px; }
+.passi.verticali .elenco-punti { list-style: disc; padding-left: 1.2em; }
+.passi.verticali .elenco-punti li { display: list-item; }

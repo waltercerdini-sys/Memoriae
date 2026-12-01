@@ -11,6 +11,7 @@ import { PulsanteAiuto, useAiuto, type PaginaAiuto } from './aiuto';
 import { apriConPasskey, apriConPassword, creaCassaforte, metodoPer, type SegretoAccesso } from './vault';
 import { createPasskey, passkeysSupported, prfOnly, usePasskey } from './webauthn';
 import { DoveSalvarePasskey } from './passkeyGuida';
+import { leggiProvenienza } from './provenienza';
 import { codiceRegaloInSospeso } from './regalo';
 
 type Schermata =
@@ -23,6 +24,9 @@ type Schermata =
   | { nome: 'password-apri' }
   | { nome: 'recupero' }
   | { nome: 'inventario'; vaultId: string; vaultKey: Uint8Array };
+
+// Il collegamento ?da=… si ricorda subito, prima che l'indirizzo venga ripulito.
+leggiProvenienza();
 
 export function App() {
   const [s, setS] = useState<Schermata>({ nome: 'caricamento' });
@@ -124,7 +128,7 @@ export function App() {
 
   const registra = (nome: string, email: string) =>
     esegui(async () => {
-      const { challengeId, opzioni } = await api.registrazioneOpzioni(nome, email);
+      const { challengeId, opzioni } = await api.registrazioneOpzioni(nome, email, leggiProvenienza());
       const reg = await createPasskey(opzioni);
       const r = await api.registrazioneVerifica(challengeId, reg.risposta);
       setUtente(r.utente);

@@ -29,6 +29,17 @@ export function normalizzaCodiceRegalo(s: string): string | null {
   return `RG-${t.slice(0, 4)}-${t.slice(4)}`;
 }
 
+/** Pagina «Come cominciare» del sito: app.memoriae.ch → memoriae.ch/inizia. */
+export function guidaInizia(appOrigin: string): string {
+  try {
+    const u = new URL(appOrigin);
+    if (u.hostname.startsWith('app.')) return `${u.protocol}//${u.hostname.slice(4)}/inizia`;
+  } catch {
+    /* indirizzo strano: si usa quello del sito pubblico */
+  }
+  return 'https://memoriae.ch/inizia';
+}
+
 /** Pagamento ricevuto: si creano i codici e si mandano a chi ha regalato. Una sola volta per ordine. */
 export async function markGiftOrderPaid(db: Database, mailer: Mailer, appOrigin: string, orderId: string): Promise<boolean> {
   const [o] = await db
@@ -53,7 +64,8 @@ export async function markGiftOrderPaid(db: Database, mailer: Mailer, appOrigin:
       codici.map((c) => `  ${c}   →   ${appOrigin}/?regalo=${c}`).join('\n') +
       `\n\nCome si usa: chi riceve il regalo apre il collegamento (oppure va su ${appOrigin} e scrive il codice nella pagina «Il tuo piano»), ` +
       `crea la propria cassaforte e il regalo si attiva da solo. Non serve nessun dato di pagamento.\n\n` +
-      `Puoi stampare il codice in un biglietto o inoltrare il collegamento per e-mail. Ogni codice si usa una sola volta.`,
+      `Puoi stampare il codice in un biglietto o inoltrare il collegamento per e-mail. Ogni codice si usa una sola volta.\n\n` +
+      `Per chi lo riceve c'è una guida semplice, passo per passo: ${guidaInizia(appOrigin)}`,
   });
   return true;
 }

@@ -91,6 +91,7 @@ export function Operatore({ prova }: { prova: boolean }) {
         </div>
       ))}
       <OperatoreCarte />
+      <Provenienze />
       <Catalogo />
       {altri.length > 0 && (
         <>
@@ -117,6 +118,46 @@ export function Operatore({ prova }: { prova: boolean }) {
 const giorno = (s: string) => new Date(s).toLocaleDateString('it-CH', { day: 'numeric', month: 'long', year: 'numeric' });
 
 /** Schede del catalogo la cui pagina ufficiale è cambiata o non risponde: le ricontrolla l'operatore. */
+/** Quante persone si sono iscritte dal collegamento di ogni fiduciaria, notaio o campagna. */
+function Provenienze() {
+  const [righe, setRighe] = useState<{ da: string; iscritti: number; ultimo: string }[] | null>(null);
+  useEffect(() => {
+    api.provenienze().then((r) => setRighe(r.provenienze)).catch(() => setRighe([]));
+  }, []);
+  if (!righe) return null;
+  return (
+    <section className="riquadro">
+      <h2>Da dove arrivano</h2>
+      <p className="tenue">
+        Ogni fiduciaria o notaio ha il suo collegamento, per esempio <strong>memoriae.ch/?da=rossi</strong>: qui vedi quante persone si sono iscritte da
+        ciascuno.
+      </p>
+      {righe.length === 0 ? (
+        <p className="tenue">Ancora nessuna iscrizione da un collegamento personale.</p>
+      ) : (
+        <table className="tabella">
+          <thead>
+            <tr>
+              <th>Collegamento</th>
+              <th>Iscritti</th>
+              <th>Ultimo</th>
+            </tr>
+          </thead>
+          <tbody>
+            {righe.map((r) => (
+              <tr key={r.da}>
+                <td>{r.da}</td>
+                <td>{r.iscritti}</td>
+                <td>{new Date(r.ultimo).toLocaleDateString('it-CH')}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
+  );
+}
+
 function Catalogo() {
   const [schede, setSchede] = useState<SchedaDaRicontrollare[] | null>(null);
   const [errore, setErrore] = useState<string | null>(null);

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#23362F" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="description" content="Come cominciare con MEMORIAE: dieci minuti, dal telefono, senza password da ricordare." />
+    <title>Come cominciare – MEMORIAE</title>
+    <script type="module" src="/src/main.js"></script>
+  </head>
+  <body>
+    <header class="testata">
+      <div class="giro">
+        <a class="marchio" href="./">MEMORIAE</a>
+        <nav class="menu" aria-label="Sezioni">
+          <a href="#passi">I passi</a>
+          <a href="#aiuto">Se ti blocchi</a>
+          <a class="bottone" href="{{appUrl}}">Apri MEMORIAE</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="apertura professionisti">
+        <div class="giro">
+          <div class="testo">
+            <p class="occhiello">Benvenuto in MEMORIAE</p>
+            <h1>Cominciamo. Bastano dieci minuti, con calma.</h1>
+            <p class="sotto">
+              MEMORIAE è la cassaforte digitale svizzera in cui metti in ordine conti, abbonamenti, documenti e volontà, e scegli le persone di fiducia
+              che sapranno cosa fare quando servirà. Tutto è cifrato sul tuo telefono: nessuno, nemmeno noi, può leggerlo.
+            </p>
+            <div class="riquadro-regalo">
+              <strong>Hai ricevuto MEMORIAE in regalo?</strong>
+              Apri il collegamento che trovi nell'e-mail, oppure scrivi il codice (RG-…) nella pagina «Il tuo piano»: il regalo si attiva da solo, senza
+              dati di pagamento.
+            </div>
+            <div class="azioni">
+              <a class="bottone" href="{{appUrl}}">Apri MEMORIAE</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="sezione" id="passi" aria-labelledby="passi-titolo">
+        <div class="giro">
+          <div class="intro">
+            <h2 id="passi-titolo">I passi, uno alla volta</h2>
+            <p>Meglio dal telefono che usi ogni giorno: è lui che farà da chiave.</p>
+          </div>
+          <ol class="passi verticali">
+            <li>
+              <h3>Apri app.memoriae.ch</h3>
+              <p>Tocca «Crea la tua cassaforte» e scrivi il tuo nome e la tua e-mail.</p>
+            </li>
+            <li>
+              <h3>Salva la chiave (passkey)</h3>
+              <p>
+                Il telefono ti chiede dove salvare la chiave. Non c'è nessuna password da inventare: entrerai con il dito, con il volto o con il PIN.
+              </p>
+              <ul class="elenco-punti">
+                <li><strong>iPhone o Mac:</strong> scegli «Password» di Apple. Prima controlla che il Portachiavi iCloud sia attivo.</li>
+                <li><strong>Android:</strong> scegli «Gestore delle password di Google».</li>
+                <li><strong>PC Windows:</strong> scegli «Windows Hello» (a volte si chiama «Microsoft») e conferma con il PIN del computer.</li>
+              </ul>
+            </li>
+            <li>
+              <h3>Conserva il codice di recupero</h3>
+              <p>
+                MEMORIAE ti mostra un codice: scrivilo o stampalo e tienilo con i documenti importanti. Serve se un giorno cambi telefono e la chiave
+                non passa da sola.
+              </p>
+            </li>
+            <li>
+              <h3>Fai l'elenco</h3>
+              <p>
+                Tocca «Trova tutto» e poi «Scegli da un elenco»: tocca le banche, la cassa malati, il telefono e gli altri servizi che usi. Diventano voci
+                della tua cassaforte. Dopo, in ogni voce, scrivi due righe per chi resta.
+              </p>
+            </li>
+            <li>
+              <h3>Scegli una persona di fiducia</h3>
+              <p>
+                Nella scheda «Persone» aggiungi un figlio, un fratello o un amico. Riceve un invito: per lui è gratuito e oggi non vede nulla della tua
+                cassaforte.
+              </p>
+            </li>
+          </ol>
+          <p class="piccolo">Non serve fare tutto oggi: la cassaforte ti aspetta, e ogni voce in più è già un aiuto per chi resta.</p>
+        </div>
+      </section>
+
+      <section class="sezione salvia" id="aiuto" aria-labelledby="aiuto-titolo">
+        <div class="giro">
+          <div class="intro">
+            <h2 id="aiuto-titolo">Se ti blocchi</h2>
+          </div>
+          <ul class="elenco-punti">
+            <li>In ogni pagina c'è il pulsante <strong>«? Aiuto»</strong> in alto: spiega quella pagina, in parole semplici.</li>
+            <li>Il telefono non ti fa entrare? Controlla di usare lo stesso telefono (o lo stesso account Apple o Google) con cui hai creato la cassaforte.</li>
+            <li>Scrivici a <strong>info@memoriae.ch</strong>, raccontando cosa stavi facendo e con che telefono o computer: ti rispondiamo noi, di persona.</li>
+          </ul>
+          <p class="piccolo">MEMORIAE non sostituisce il testamento: lo affianca. Per le disposizioni vincolanti servono un testamento olografo o pubblico.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="piede">
+      <div class="giro">
+        <span>{{marchio}} è un servizio di {{ragioneSociale}}, {{localita}} ({{cantone}})</span>
+        <nav aria-label="Informazioni legali">
+          <a href="condizioni.html">Condizioni d'uso</a>
+          <a href="privacy.html">Protezione dei dati</a>
+          <a href="note-legali.html">Note legali</a>
+          <a href="professionisti.html">Per fiduciarie e notai</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

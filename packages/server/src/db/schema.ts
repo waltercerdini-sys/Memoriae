@@ -46,6 +46,8 @@ export const users = pgTable('users', {
   /** Intervista dei ricordi: promemoria settimanale per e-mail (scelto dall'utente) e ultimo invio. */
   memoriesReminder: boolean('memories_reminder').notNull().default(false),
   memoriesReminderSentAt: timestamp('memories_reminder_sent_at', { withTimezone: true }),
+  /** Da dove è arrivato (collegamento ?da=… di una fiduciaria, di un notaio, di una campagna). */
+  source: text('source'),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (t) => [uniqueIndex('users_email_idx').on(t.email)]);

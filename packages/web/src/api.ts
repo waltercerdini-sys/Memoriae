@@ -283,8 +283,9 @@ export interface OffertaPiano {
 
 export const api = {
   io: () => call<{ utente: Utente; haCassaforte: boolean }>('GET', '/v1/io'),
-  registrazioneOpzioni: (nome: string, email: string) =>
-    call<{ challengeId: string; opzioni: PublicKeyCredentialCreationOptionsJSONLike }>('POST', '/v1/registrazione/opzioni', { nome, email }),
+  registrazioneOpzioni: (nome: string, email: string, provenienza?: string) =>
+    call<{ challengeId: string; opzioni: PublicKeyCredentialCreationOptionsJSONLike }>('POST', '/v1/registrazione/opzioni', { nome, email, provenienza }),
+  provenienze: () => call<{ provenienze: { da: string; iscritti: number; ultimo: string }[] }>('GET', '/v1/operatore/provenienze'),
   registrazioneVerifica: (challengeId: string, risposta: unknown) =>
     call<{ utente: Utente; credentialId: string; haCassaforte: boolean }>('POST', '/v1/registrazione/verifica', { challengeId, risposta }),
   accessoOpzioni: () => call<{ challengeId: string; opzioni: PublicKeyCredentialRequestOptionsJSONLike }>('POST', '/v1/accesso/opzioni'),

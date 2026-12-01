@@ -1,5 +1,5 @@
 import { open, seal, type Envelope } from '@memoriae/crypto';
-import { and, asc, desc, eq, inArray, isNotNull } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNotNull, max } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -363,6 +363,17 @@ export async function activationRoutes(
   }
 
   app.get('/v1/operatore', { preHandler: requireOperator }, async () => ({ operatore: true, prova: modalitaProva }));
+
+  /** Da dove arrivano i nuovi utenti (collegamenti ?da=… delle fiduciarie e delle campagne). */
+  app.get('/v1/operatore/provenienze', { preHandler: requireOperator }, async () => {
+    const rows = await db
+      .select({ da: users.source, n: count(), ultimo: max(users.createdAt) })
+      .from(users)
+      .where(isNotNull(users.source))
+      .groupBy(users.source)
+      .orderBy(desc(count()));
+    return { provenienze: rows.map((r) => ({ da: r.da, iscritti: Number(r.n), ultimo: r.ultimo })) };
+  });
 
   /** Catalogo: schede la cui pagina ufficiale è cambiata o non risponde. */
   app.get('/v1/operatore/catalogo', { preHandler: requireOperator }, async () => {

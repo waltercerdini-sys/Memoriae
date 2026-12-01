@@ -1097,3 +1097,8 @@ label.carica-file:focus-within {
   margin-top: 28px;
 }
 .solo-fiducia p { margin: 0; }
+
+/* Tabelle semplici (scheda Operatore). */
+.tabella { width: 100%; border-collapse: collapse; }
+.tabella th, .tabella td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--sfondo2); }
+.tabella th { font-weight: 700; }
