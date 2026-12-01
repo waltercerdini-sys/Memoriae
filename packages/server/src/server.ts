@@ -63,6 +63,8 @@ const app = buildApp({
     operatori: config.OPERATOR_EMAILS,
     chiaveDocumenti: createHash('sha256').update('memoriae-documenti-operatore:').update(masterKey).digest(),
     attesaMs: config.ATTESA_PROVA_SECONDI ? config.ATTESA_PROVA_SECONDI * 1000 : undefined,
+    // Anteprima: l'apertura si prova in due (il titolare fa anche da operatore). Mai in produzione.
+    titolareOperatore: config.NODE_ENV !== 'production',
   },
   appOrigin: config.APP_ORIGIN,
   cookieSecure: config.COOKIE_SECURE,

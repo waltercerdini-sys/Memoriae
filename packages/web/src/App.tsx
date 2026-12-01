@@ -193,7 +193,8 @@ export function App() {
             {grazie}
           </p>
         )}
-        {blocco && (
+        {/* Dentro la cassaforte la richiesta compare già (con lo stesso pulsante): niente doppioni che restano dopo il blocco. */}
+        {blocco && (s.nome !== 'inventario' || blocco.fatto) && (
           <div className="riquadro evidenza">
             {blocco.fatto ? (
               <>

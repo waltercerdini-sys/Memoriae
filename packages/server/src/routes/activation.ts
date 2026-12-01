@@ -38,6 +38,11 @@ export interface ActivationOptions {
   chiaveDocumenti: Uint8Array;
   /** Solo prove: attesa accorciata. */
   attesaMs?: number;
+  /**
+   * Solo anteprima: l'operatore può verificare le richieste sulla PROPRIA cassaforte (mai su quelle in cui è
+   * persona di fiducia), così l'apertura si prova in due persone. In produzione è sempre spento.
+   */
+  titolareOperatore?: boolean;
 }
 
 const OPEN_STATES: ActivationStatus[] = ['richiesta', 'in-verifica', 'in-attesa'];
@@ -353,7 +358,7 @@ export async function activationRoutes(
 
   /** Un operatore non decide mai su una cassaforte in cui è coinvolto. */
   async function conflitto(userId: string, c: CaseRow) {
-    if ((await ownVaultId(userId)) === c.vaultId) return true;
+    if ((await ownVaultId(userId)) === c.vaultId) return !opts.titolareOperatore;
     return !!(await myPerson(userId, c.vaultId));
   }
 

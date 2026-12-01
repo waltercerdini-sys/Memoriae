@@ -1081,3 +1081,18 @@ label.carica-file:focus-within {
 .codici-regalo { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
 .codici-regalo li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; background: #fff; border: 2px dashed var(--accento); border-radius: 12px; padding: 0.8rem 1rem; }
 .codici-regalo .codice-regalo { font-family: 'Courier New', monospace; font-weight: 700; font-size: 1.2rem; letter-spacing: 0.06em; }
+
+/* Respiro tra un riquadro (invito, regalo, avviso) e il titolo o il modulo che segue. */
+.contenuto > .riquadro,
+.contenuto > .avviso,
+.contenuto > .esito,
+.passo > .riquadro.evidenza:first-child {
+  margin-bottom: 28px;
+}
+.riquadro + h1,
+.riquadro + h2,
+.riquadro + section,
+.riquadro + form,
+.riquadro + .passo {
+  margin-top: 28px;
+}
