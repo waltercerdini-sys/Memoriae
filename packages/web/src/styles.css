@@ -1096,3 +1096,4 @@ label.carica-file:focus-within {
 .riquadro + .passo {
   margin-top: 28px;
 }
+.solo-fiducia p { margin: 0; }

@@ -1,4 +1,4 @@
-import { spiegazioneInvito, titoloInvito } from './invitoTesti';
+import { GRATUITO_PER_FIDUCIA, spiegazioneInvito, titoloInvito } from './invitoTesti';
 import { useEffect, useState } from 'react';
 import { NOME_PIANO, pianoScelto } from './pianoScelto';
 import { api, ApiError, type Utente } from './api';
@@ -242,6 +242,9 @@ export function App() {
             <p>
               Per accettare ti serve un tuo accesso a MEMORIAE: lo crei in un minuto con il telefono, senza password. Se ce l'hai già,
               accedi.
+            </p>
+            <p>
+              <strong>{GRATUITO_PER_FIDUCIA}</strong>
             </p>
           </div>
         )}

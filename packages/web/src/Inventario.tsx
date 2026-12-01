@@ -1,4 +1,4 @@
-import { spiegazioneInvito, titoloInvito } from './invitoTesti';
+import { GRATUITO_PER_FIDUCIA, spiegazioneInvito, titoloInvito } from './invitoTesti';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type Caso, type Fornitore, type StatoPiano, type Persona, type Ruolo, type TipoVoce, type Utente } from './api';
 import { Controllo } from './Controllo';
@@ -161,6 +161,8 @@ export function Inventario({
   const ricordi = voci ? voci.filter((v) => v.tipo === 'ricordo') : [];
   const lettere = voci ? voci.filter((v) => v.tipo === 'lettera') : [];
   const prontezza = vociElenco ? calcolaProntezza(vociElenco, persone, fornitori, controlloAttivo) : null;
+  const cassaforteVuota = !!voci && voci.length === 0 && persone.length === 0;
+  const soloFiducia = fiducia.length > 0 && cassaforteVuota;
 
   // Tornando all'elenco: la voce appena gestita in vista, evidenziata per un attimo.
   // Una volta sola per ritorno (non a ogni ricaricamento dei dati), dopo che l'elenco è disegnato.
@@ -497,7 +499,12 @@ export function Inventario({
           {esitoRegalo.testo}
         </p>
       )}
-      <RigaPiano st={piano} onApri={() => setVista({ tipo: 'piano' })} />
+      <RigaPiano
+        st={piano}
+        onApri={() => setVista({ tipo: 'piano' })}
+        perConto={fiducia.map((c) => c.proprietario)}
+        cassaforteVuota={cassaforteVuota}
+      />
       <InvitoAttivare
         st={piano}
         voci={voci ? voci.filter((v) => v.tipo !== 'lettera' && v.tipo !== 'ricordo').length : 0}
@@ -505,8 +512,9 @@ export function Inventario({
         lettere={lettere.length}
         onApri={() => setVista({ tipo: 'piano' })}
       />
-      {prontezza && <BarraProntezza p={prontezza} />}
-      {prontezza?.avvisi.map((a) => (
+      {/* Chi è solo persona di fiducia non riceve percentuali né avvisi sulla propria cassaforte vuota: niente pressioni. */}
+      {prontezza && !soloFiducia && <BarraProntezza p={prontezza} />}
+      {!soloFiducia && prontezza?.avvisi.map((a) => (
         <div key={a.azione} className="riquadro avviso-azione">
           <p>{a.testo}</p>
           <button
@@ -533,6 +541,9 @@ export function Inventario({
         <div className="riquadro evidenza">
           <h2>{titoloInvito(invito.proprietario, invito.ruolo)}</h2>
           <p>{spiegazioneInvito(invito.proprietario, invito.ruolo)}</p>
+          <p>
+            <strong>{GRATUITO_PER_FIDUCIA}</strong>
+          </p>
           <button className="primario" onClick={() => rispondiInvito(true)}>
             Accetta
           </button>
@@ -567,7 +578,7 @@ export function Inventario({
           </div>
         ))}
       {esito && <p className="esito">{esito}</p>}
-      {fiducia.length > 0 && (
+      {fiducia.length > 0 && !soloFiducia && (
         <p className="tenue">
           Sei persona di fiducia o destinatario per: {fiducia.map((c) => c.proprietario).join(', ')}.
         </p>

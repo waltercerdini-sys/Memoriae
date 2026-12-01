@@ -6,8 +6,38 @@ const data = (s: string) => new Date(s).toLocaleDateString('it-CH', { day: 'nume
 const giorni = (s: string) => Math.max(0, Math.ceil((new Date(s).getTime() - Date.now()) / 86_400_000));
 
 /** Riga breve sotto il titolo della cassaforte. */
-export function RigaPiano({ st, onApri }: { st: StatoPiano | null; onApri: () => void }) {
+export function RigaPiano({
+  st,
+  onApri,
+  perConto = [],
+  cassaforteVuota = false,
+}: {
+  st: StatoPiano | null;
+  onApri: () => void;
+  /** Di chi si è persona di fiducia o destinatario. */
+  perConto?: string[];
+  cassaforteVuota?: boolean;
+}) {
   if (!st) return null;
+  // Chi è solo persona di fiducia (cassaforte personale vuota): aiutare è gratuito, la prova è un'offerta in più.
+  if (perConto.length > 0 && cassaforteVuota && !st.copertoDa && st.stato !== 'attivo' && st.stato !== 'in-ritardo') {
+    const chi = perConto.length === 1 ? perConto[0] : `${perConto.slice(0, -1).join(', ')} e ${perConto[perConto.length - 1]}`;
+    return (
+      <div className="riquadro solo-fiducia">
+        <p>
+          <strong>Sei persona di fiducia di {chi}: per te è gratuito, ora e in futuro.</strong>
+        </p>
+        <p className="tenue">
+          {st.stato === 'prova'
+            ? `Se vuoi, puoi usare anche tu una tua cassaforte: è gratis ancora per ${giorni(st.provaFinoAl)} giorni.`
+            : 'La tua cassaforte personale non è attiva. Come persona di fiducia non cambia nulla.'}{' '}
+          <button className="link" onClick={onApri}>
+            {st.stato === 'prova' ? 'Scopri di più' : 'Attivala'}
+          </button>
+        </p>
+      </div>
+    );
+  }
   const testo =
     st.stato === 'prova'
       ? `Prova gratuita: ancora ${giorni(st.provaFinoAl)} giorni.`

@@ -191,7 +191,7 @@ export async function personRoutes(app: FastifyInstance, opts: PersonRouteOption
         (ruolo === 'destinatario'
           ? `${owner.name} usa MEMORIAE per mettere in ordine la sua vita digitale e ha pensato a te: un giorno potrai ricevere, in modo sicuro, le foto, le lettere o i documenti che ha scelto per te.\n`
           : `${owner.name} usa MEMORIAE per mettere in ordine la sua vita digitale e ti chiede di essere una sua persona di fiducia: se un giorno servirà, potrai aiutare la sua famiglia a trovare conti, abbonamenti e documenti.\n`) +
-        `Oggi non vedi nulla del contenuto e non devi fare niente.\n\n` +
+        `Oggi non vedi nulla del contenuto e non devi fare niente. Come persona di fiducia non paghi nulla, ora e in futuro.\n\n` +
         `Per accettare apri questo collegamento entro 14 giorni (ti servirà un accesso a MEMORIAE, che crei in un minuto con il telefono, senza password):\n${appOrigin}/?invito=${token}\n\n` +
         `Il collegamento è solo per te: non inoltrarlo.`,
     });
