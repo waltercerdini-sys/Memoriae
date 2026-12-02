@@ -263,7 +263,7 @@ export async function trialReminders(db: Database, mailer: Mailer, appOrigin: st
         `Ciao ${name.split(' ')[0]},\n` +
         `nella tua cassaforte ci sono già ${gia}. Per tenerle protette, continua con MEMORIAE.\n\n` +
         `La prova gratuita finisce il ${s.trialEndsAt.toLocaleDateString('it-CH')}. Puoi scegliere un piano già adesso: i giorni di prova che restano non li perdi.\n` +
-        `Da CHF ${PLANS.essenziale.chfAnno} all'anno, anche con TWINT: ${appOrigin}\n\n` +
+        `Da CHF ${PLANS.essenziale.chfAnno} all'anno, con TWINT o con carta: ${appOrigin}\n\n` +
         `Se non scegli nulla, la cassaforte resta com'è e la protezione resta attiva per altri ${GRACE_DAYS} giorni.`,
     });
     await db.update(subscriptions).set({ trialReminderSentAt: now }).where(eq(subscriptions.userId, s.userId));

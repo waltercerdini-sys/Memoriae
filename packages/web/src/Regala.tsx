@@ -56,7 +56,7 @@ function FormRegalo() {
         </label>
         <p className="riquadro evidenza">
           <strong>Totale: CHF {quantita * prezzo}</strong> ({quantita === 1 ? 'un anno' : `${quantita} anni, uno per persona`}, piano Essenziale). Si paga una volta,
-          anche con TWINT; nessun rinnovo automatico.
+          con TWINT o con carta; nessun rinnovo automatico.
         </p>
         {errore && <p className="avviso">{errore}</p>}
         <button className="primario" type="submit" disabled={occupato}>
