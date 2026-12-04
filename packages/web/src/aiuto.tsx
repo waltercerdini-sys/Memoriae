@@ -457,6 +457,10 @@ export function PulsanteAiuto() {
                 .
               </p>
             )}
+            <p className="tenue">
+              Ancora dubbi? Scrivi a <strong>assistenza@memoriae.ch</strong> raccontando cosa stavi facendo: ti rispondiamo di persona entro un giorno
+              lavorativo.
+            </p>
             <button
               ref={chiudi}
               className="primario"
