@@ -261,7 +261,9 @@ export type Piano = 'essenziale' | 'famiglia';
 
 export interface StatoPiano {
   stato: 'prova' | 'attivo' | 'in-ritardo' | 'grazia' | 'scaduto';
-  piano: Piano | null;
+  piano: Piano | 'vita' | null;
+  /** MEMORIAE a vita: nessuna scadenza e nessun rinnovo. */
+  aVita: boolean;
   provaFinoAl: string;
   validoFinoAl: string | null;
   rinnovoAutomatico: boolean;
@@ -278,6 +280,12 @@ export interface OffertaPiano {
   id: Piano;
   nome: string;
   chfAnno: number;
+  descrizione: string;
+}
+
+export interface OffertaVita {
+  nome: string;
+  chf: number;
   descrizione: string;
 }
 
@@ -393,7 +401,8 @@ export const api = {
   impostaControllo: (intervalloGiorni: number, inPausa: boolean) => call<{ ok: true }>('PUT', '/v1/cassaforte/controllo', { intervalloGiorni, inPausa }),
   sonoQui: () => call<{ ok: true }>('POST', '/v1/cassaforte/sono-qui'),
   sonoQuiDaEmail: (token: string) => call<{ ok: true }>('POST', `/v1/sono-qui/${token}`),
-  piani: () => call<{ piani: OffertaPiano[]; pagamentoDiProva: boolean }>('GET', '/v1/piani'),
+  piani: () => call<{ piani: OffertaPiano[]; vita: OffertaVita; pagamentoDiProva: boolean }>('GET', '/v1/piani'),
+  pagaVita: () => call<{ url: string }>('POST', '/v1/abbonamento/vita'),
   abbonamento: () => call<StatoPiano>('GET', '/v1/abbonamento'),
   prezzoRegalo: () => call<{ chf: number; pagamentoDiProva: boolean }>('GET', '/v1/regali/prezzo'),
   ordinaRegali: (b: { nome: string; email: string; quantita: number }) => call<{ url: string }>('POST', '/v1/regali/ordina', b),
@@ -404,9 +413,9 @@ export const api = {
   paga: (piano: Piano) => call<{ url: string }>('POST', '/v1/abbonamento/checkout', { piano }),
   gestisciPagamento: () => call<{ url: string }>('POST', '/v1/abbonamento/gestisci'),
   famiglia: (email: string | null) => call<{ ok: true }>('PUT', '/v1/abbonamento/famiglia', { email }),
-  pagamentoProva: (id: string) => call<{ piano: Piano; nome: string; chf: number; pagato: boolean; per: string | null }>('GET', `/v1/pagamenti/prova/${id}`),
+  pagamentoProva: (id: string) => call<{ piano: Piano | 'vita'; nome: string; chf: number; pagato: boolean; per: string | null }>('GET', `/v1/pagamenti/prova/${id}`),
   rinnovaPer: (vaultId: string, piano: Piano) => call<{ url: string }>('POST', `/v1/fiducia/${vaultId}/rinnova`, { piano }),
-  pagaProva: (id: string) => call<{ ok: true }>('POST', `/v1/pagamenti/prova/${id}/paga`),
+  pagaProva: (id: string) => call<{ ok: true; ordineCarta?: string | null }>('POST', `/v1/pagamenti/prova/${id}/paga`),
   fornitori: () => call<{ fornitori: Fornitore[] }>('GET', '/v1/fornitori'),
 };
 

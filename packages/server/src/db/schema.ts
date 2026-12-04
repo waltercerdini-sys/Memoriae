@@ -444,7 +444,7 @@ export const custodyKeys = pgTable('custody_keys', {
 // Abbonamenti e pagamenti (TWINT e carte tramite il fornitore di pagamento)
 // ---------------------------------------------------------------------------
 
-export const planEnum = pgEnum('plan', ['essenziale', 'famiglia']);
+export const planEnum = pgEnum('plan', ['essenziale', 'famiglia', 'vita']);
 export const subscriptionStatusEnum = pgEnum('subscription_status', ['prova', 'attivo', 'in-ritardo', 'annullato']);
 
 /**

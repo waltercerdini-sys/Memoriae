@@ -3,9 +3,9 @@ import { markGiftOrderPaid, origineRegali } from './regali';
 import { and, count, eq, gt, isNull, lte, notInArray } from 'drizzle-orm';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { Database } from '../db/client';
-import { auditLog, items, paymentEvents, persons, subscriptions, users, vaults } from '../db/schema';
+import { auditLog, cardOrders, items, paymentEvents, persons, subscriptions, users, vaults } from '../db/schema';
 import type { Mailer } from '../mail/mailer';
-import { PLANS, type PaymentEvent, type Plan } from './provider';
+import { PIANO_VITA, PLANS, VITA_FINO_AL, type PaymentEvent, type PaymentProvider, type PianoSalvato } from './provider';
 
 /**
  * Regole dell'abbonamento:
@@ -28,7 +28,9 @@ export type PlanState = 'prova' | 'attivo' | 'in-ritardo' | 'grazia' | 'scaduto'
 
 export interface PlanStatus {
   stato: PlanState;
-  piano: Plan | null;
+  piano: PianoSalvato | null;
+  /** MEMORIAE a vita: nessuna scadenza e nessun rinnovo. */
+  aVita: boolean;
   provaFinoAl: Date;
   validoFinoAl: Date | null;
   rinnovoAutomatico: boolean;
@@ -71,11 +73,13 @@ const paid = (s: SubscriptionRow, now: Date) =>
 
 export async function planStatus(db: Database, user: { id: string; email: string }, now = new Date()): Promise<PlanStatus> {
   const s = await ensureSubscription(db, user.id);
+  const aVita = s.plan === 'vita' && s.status === 'attivo';
   const base = {
     piano: s.plan,
+    aVita,
     provaFinoAl: s.trialEndsAt,
-    validoFinoAl: s.paidUntil,
-    rinnovoAutomatico: s.status === 'attivo' && !s.cancelAtPeriodEnd,
+    validoFinoAl: aVita ? null : s.paidUntil,
+    rinnovoAutomatico: !aVita && s.status === 'attivo' && !s.cancelAtPeriodEnd,
     famiglia: s.plan === 'famiglia' ? s.familyMemberEmail : null,
     copertoDa: null as string | null,
     haPortale: !!s.providerCustomerId,
@@ -93,7 +97,7 @@ export async function planStatus(db: Database, user: { id: string; email: string
     .innerJoin(users, eq(users.id, subscriptions.userId))
     .where(and(eq(subscriptions.plan, 'famiglia'), eq(subscriptions.familyMemberEmail, user.email.toLowerCase())));
   if (fam && fam.s.userId !== user.id && paid(fam.s, now)) {
-    return { ...base, stato: 'attivo', piano: 'famiglia', validoFinoAl: fam.s.paidUntil, rinnovoAutomatico: false, famiglia: null, copertoDa: fam.nome, puoScrivere: true };
+    return { ...base, stato: 'attivo', piano: 'famiglia', aVita: false, validoFinoAl: fam.s.paidUntil, rinnovoAutomatico: false, famiglia: null, copertoDa: fam.nome, puoScrivere: true };
   }
   if (now.getTime() < s.trialEndsAt.getTime()) return { ...base, stato: 'prova', puoScrivere: true };
   const d = scadenze(s);
@@ -151,7 +155,12 @@ export function requireWritablePlan(db: Database) {
 }
 
 /** Applica un evento del fornitore, una sola volta per evento. */
-export async function applyPaymentEvent(db: Database, mailer: Mailer, ev: PaymentEvent): Promise<'applicato' | 'già-visto' | 'ignorato'> {
+export async function applyPaymentEvent(
+  db: Database,
+  mailer: Mailer,
+  ev: PaymentEvent,
+  opts: { payments?: Pick<PaymentProvider, 'cancelSubscription'> } = {},
+): Promise<'applicato' | 'già-visto' | 'ignorato'> {
   const inserted = await db.insert(paymentEvents).values({ id: ev.id, type: ev.kind }).onConflictDoNothing().returning({ id: paymentEvents.id });
   if (inserted.length === 0) return 'già-visto';
 
@@ -160,6 +169,8 @@ export async function applyPaymentEvent(db: Database, mailer: Mailer, ev: Paymen
   if (ev.kind === 'carte-pagate') return (await markCardOrderPaid(db, mailer, ev.orderId, ev.spedizione)) ? 'applicato' : 'ignorato';
 
   if (ev.kind === 'regali-pagati') return (await markGiftOrderPaid(db, mailer, origineRegali.app, ev.orderId)) ? 'applicato' : 'ignorato';
+
+  if (ev.kind === 'vita-pagata') return (await applicaVita(db, mailer, ev, opts.payments)) ? 'applicato' : 'ignorato';
 
   if (ev.kind === 'checkout-completato') {
     if (!ev.userId) return 'ignorato';
@@ -185,6 +196,8 @@ export async function applyPaymentEvent(db: Database, mailer: Mailer, ev: Paymen
     }
     if (!userId) return 'ignorato';
     const before = await ensureSubscription(db, userId);
+    // Chi è passato a vita non torna indietro per un avviso del vecchio abbonamento annuale (per esempio la sua chiusura).
+    if (before.plan === 'vita' && before.status === 'attivo') return 'ignorato';
     await db
       .update(subscriptions)
       .set({
@@ -202,7 +215,7 @@ export async function applyPaymentEvent(db: Database, mailer: Mailer, ev: Paymen
     await db.insert(auditLog).values({ actor: 'fornitore-pagamenti', action: 'abbonamento-aggiornato', details: { utente: userId, stato: ev.status, piano: ev.plan } });
     if (before.status !== 'attivo' && ev.status === 'attivo') {
       const [u] = await db.select({ email: users.email, name: users.name }).from(users).where(eq(users.id, userId));
-      const plan = ev.plan ?? before.plan;
+      const plan = ev.plan ?? (before.plan === 'vita' ? null : before.plan);
       if (u && plan) {
         await mailer.send({
           to: u.email,
@@ -228,6 +241,70 @@ export async function applyPaymentEvent(db: Database, mailer: Mailer, ev: Paymen
     });
   }
   return 'applicato';
+}
+
+/**
+ * MEMORIAE a vita pagata: niente più scadenze, l'eventuale abbonamento annuale si chiude (senza altri addebiti)
+ * e si prepara l'ordine della Carta inclusa, con l'indirizzo dato al pagamento.
+ */
+async function applicaVita(
+  db: Database,
+  mailer: Mailer,
+  ev: Extract<PaymentEvent, { kind: 'vita-pagata' }>,
+  payments?: Pick<PaymentProvider, 'cancelSubscription'>,
+): Promise<boolean> {
+  const [u] = await db.select({ email: users.email, name: users.name }).from(users).where(eq(users.id, ev.userId));
+  if (!u) return false;
+  const before = await ensureSubscription(db, ev.userId);
+  const chiudeAnnuale = !!before.providerSubscriptionId && before.plan !== 'vita';
+  if (chiudeAnnuale && payments) {
+    try {
+      await payments.cancelSubscription(before.providerSubscriptionId!);
+    } catch (e) {
+      // Non blocca: l'operatore lo vede nel registro e chiude l'abbonamento a mano.
+      await db.insert(auditLog).values({ actor: 'sistema', action: 'chiusura-abbonamento-non-riuscita', details: { utente: ev.userId, errore: (e as Error).message } });
+    }
+  }
+  await db
+    .update(subscriptions)
+    .set({
+      plan: 'vita',
+      status: 'attivo',
+      paidUntil: VITA_FINO_AL,
+      cancelAtPeriodEnd: false,
+      ...(ev.customerId ? { providerCustomerId: ev.customerId } : {}),
+      providerSubscriptionId: null,
+      familyMemberEmail: null,
+      graceNotices: 0,
+      graceFiduciariesNoticeAt: null,
+      deletionNoticeAt: null,
+      vaultDeletedAt: null,
+      updatedAt: new Date(),
+    })
+    .where(eq(subscriptions.userId, ev.userId));
+  await db.insert(auditLog).values({ actor: 'fornitore-pagamenti', action: 'vita-attivata', details: { utente: ev.userId } });
+
+  // La Carta inclusa: un ordine da CHF 0. Con l'indirizzo è subito pronto da spedire; senza, l'app lo chiede.
+  const [v] = await db.select({ id: vaults.id }).from(vaults).where(eq(vaults.ownerId, ev.userId));
+  if (v) {
+    const [o] = await db.insert(cardOrders).values({ userId: ev.userId, vaultId: v.id, quantity: 1, amountChf: 0, gift: false }).returning({ id: cardOrders.id });
+    if (o && ev.spedizione) await markCardOrderPaid(db, mailer, o.id, ev.spedizione);
+  }
+
+  await mailer.send({
+    to: u.email,
+    subject: 'MEMORIAE – grazie, ora è tua a vita',
+    text:
+      `Ciao ${u.name.split(' ')[0]},\n` +
+      `il pagamento di CHF ${PIANO_VITA.chf} è andato a buon fine: la tua cassaforte MEMORIAE non ha più scadenze né rinnovi.\n` +
+      `Resta attiva finché vivi e, dopo, finché le tue persone di fiducia hanno ricevuto ciò che hai preparato per loro.\n\n` +
+      (chiudeAnnuale ? `Il tuo abbonamento annuale è stato chiuso: non ci saranno altri addebiti.\n\n` : '') +
+      (ev.spedizione
+        ? `La Carta MEMORIAE inclusa è in preparazione: ti scriviamo quando parte.\n`
+        : `Per la Carta MEMORIAE inclusa ti chiediamo l'indirizzo nell'app, alla voce «Carta MEMORIAE».\n`) +
+      `La fattura (IVA 8,1% inclusa) arriva per e-mail dal servizio di pagamento.`,
+  });
+  return true;
 }
 
 /** Lavoro periodico: avviso 7 giorni prima della fine della prova, con quello che c'è già nella cassaforte. */

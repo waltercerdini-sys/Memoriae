@@ -5,12 +5,31 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
  * (TWINT o carta) e riceve dal fornitore un avviso firmato quando qualcosa cambia.
  */
 export type Plan = 'essenziale' | 'famiglia';
+/** Piano salvato nell'abbonamento: uno dei piani annuali oppure «a vita» (pagamento unico). */
+export type PianoSalvato = Plan | 'vita';
 
 /** Prezzi annui in franchi (ipotesi del dossier, da validare con notai e fiduciarie). */
 export const PLANS: Record<Plan, { nome: string; chfAnno: number; descrizione: string }> = {
   essenziale: { nome: 'Essenziale', chfAnno: 59, descrizione: '1 persona: inventario, volontà, persone di fiducia, controllo periodico' },
   famiglia: { nome: 'Famiglia', chfAnno: 99, descrizione: '2 adulti, ognuno con la sua cassaforte: tutto l\'Essenziale' },
 };
+
+/** MEMORIAE a vita: un solo pagamento, nessuna scadenza, una Carta MEMORIAE inclusa. Prezzi IVA inclusa. */
+export const PIANO_VITA = {
+  nome: 'A vita',
+  chf: 899,
+  descrizione: '1 persona: tutto l\'Essenziale, senza scadenza e senza rinnovi, con una Carta MEMORIAE inclusa',
+};
+/** Data lontana che rappresenta «nessuna scadenza» nel campo «pagato fino al». */
+export const VITA_FINO_AL = new Date('2999-12-31T00:00:00Z');
+
+export interface VitaCheckoutRequest {
+  userId: string;
+  email: string;
+  customerId: string | null;
+  successUrl: string;
+  cancelUrl: string;
+}
 
 export interface CheckoutRequest {
   userId: string;
@@ -75,6 +94,7 @@ export type PaymentEvent =
   | { id: string; kind: 'pagamento-fallito'; customerId: string }
   | { id: string; kind: 'carte-pagate'; orderId: string; spedizione: IndirizzoSpedizione | null }
   | { id: string; kind: 'regali-pagati'; orderId: string }
+  | { id: string; kind: 'vita-pagata'; userId: string; customerId: string | null; spedizione: IndirizzoSpedizione | null }
   | { id: string; kind: 'ignorato'; type: string };
 
 export interface PaymentProvider {
@@ -84,6 +104,10 @@ export interface PaymentProvider {
   createCardCheckout(req: CardCheckoutRequest): Promise<{ url: string }>;
   /** Pagamento unico per i regali (codici da un anno), anche per chi non ha una cassaforte. */
   createGiftCheckout(req: GiftCheckoutRequest): Promise<{ url: string }>;
+  /** Pagamento unico per MEMORIAE a vita, con l'indirizzo per spedire la Carta inclusa. */
+  createVitaCheckout(req: VitaCheckoutRequest): Promise<{ url: string }>;
+  /** Chiude subito un abbonamento annuale (chi passa a vita non paga più rinnovi). */
+  cancelSubscription(subscriptionId: string): Promise<void>;
   /** Pagina del fornitore per cambiare metodo di pagamento, scaricare ricevute o disdire. */
   createPortal(customerId: string, returnUrl: string): Promise<{ url: string }>;
   /** Verifica la firma e traduce l'evento. Lancia un errore se la firma non è valida. */
@@ -98,6 +122,10 @@ export interface StripeConfig {
   secretKey: string;
   webhookSecret: string;
   prices: Record<Plan, string>;
+  /** Aliquota IVA 8,1% «inclusa nel prezzo», creata nel pannello Stripe (txr_…): va su ogni fattura. */
+  taxRateId?: string;
+  /** Piè di pagina delle fatture dei pagamenti unici (ragione sociale e numero IVA). */
+  invoiceFooter?: string;
   /** Tolleranza sull'orario della firma, in secondi. */
   toleranceSeconds?: number;
   fetchFn?: typeof fetch;
@@ -136,6 +164,23 @@ export function verifyStripeSignature(rawBody: string, header: string | undefine
   if (!ok) throw new Error('Firma non valida');
 }
 
+/** Indirizzo di spedizione (e «presso») raccolto dalla pagina di pagamento di Stripe. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function spedizioneDa(o: Record<string, any>): IndirizzoSpedizione | null {
+  const sd = o.collected_information?.shipping_details ?? o.shipping_details ?? null;
+  const a = sd?.address;
+  if (!a) return null;
+  return {
+    nome: String(sd.name ?? ''),
+    presso: (o.custom_fields as { key: string; text?: { value?: string | null } }[] | undefined)?.find((f) => f.key === 'presso')?.text?.value ?? null,
+    riga1: String(a.line1 ?? ''),
+    riga2: a.line2 ?? null,
+    cap: String(a.postal_code ?? ''),
+    citta: String(a.city ?? ''),
+    paese: String(a.country ?? ''),
+  };
+}
+
 export class StripeProvider implements PaymentProvider {
   readonly name = 'stripe' as const;
   private readonly fetchFn: typeof fetch;
@@ -155,6 +200,34 @@ export class StripeProvider implements PaymentProvider {
     return data;
   }
 
+  /**
+   * Fatturazione, uguale per ogni pagamento: nome e indirizzo obbligatori, IVA 8,1% inclusa sulla riga,
+   * e per i pagamenti unici una fattura vera (gli abbonamenti la ricevono sempre da Stripe).
+   */
+  private fatturazione(mode: 'payment' | 'subscription', customerId: string | null, email: string) {
+    return {
+      billing_address_collection: 'required',
+      ...(this.cfg.taxRateId ? { 'line_items[0][tax_rates][0]': this.cfg.taxRateId } : {}),
+      ...(customerId
+        ? { customer: customerId, 'customer_update[name]': 'auto', 'customer_update[address]': 'auto' }
+        : { customer_email: email, ...(mode === 'payment' ? { customer_creation: 'always' } : {}) }),
+      ...(mode === 'payment'
+        ? { 'invoice_creation[enabled]': 'true', ...(this.cfg.invoiceFooter ? { 'invoice_creation[invoice_data][footer]': this.cfg.invoiceFooter } : {}) }
+        : {}),
+    };
+  }
+
+  async cancelSubscription(subscriptionId: string) {
+    const res = await this.fetchFn(`https://api.stripe.com/v1/subscriptions/${encodeURIComponent(subscriptionId)}`, {
+      method: 'DELETE',
+      headers: { authorization: `Bearer ${this.cfg.secretKey}`, 'stripe-version': '2026-05-27.dahlia' },
+    });
+    if (!res.ok) {
+      const data = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
+      throw new Error(`Stripe: ${data.error?.message ?? res.status}`);
+    }
+  }
+
   async createCheckout(req: CheckoutRequest) {
     const s = await this.post<{ url: string }>('checkout/sessions', {
       mode: 'subscription',
@@ -162,7 +235,7 @@ export class StripeProvider implements PaymentProvider {
       'line_items[0][quantity]': 1,
       // TWINT e carte: l'elenco preciso si decide nel pannello Stripe (metodi di pagamento attivi).
       client_reference_id: req.userId,
-      ...(req.customerId ? { customer: req.customerId } : { customer_email: req.email }),
+      ...this.fatturazione('subscription', req.customerId, req.email),
       'metadata[userId]': req.userId,
       'metadata[piano]': req.plan,
       'subscription_data[metadata][userId]': req.userId,
@@ -196,7 +269,7 @@ export class StripeProvider implements PaymentProvider {
       'custom_fields[0][type]': 'text',
       'custom_fields[0][optional]': 'true',
       client_reference_id: req.userId,
-      customer_email: req.email,
+      ...this.fatturazione('payment', null, req.email),
       'metadata[ordineCarte]': req.orderId,
       locale: 'it',
       success_url: req.successUrl,
@@ -212,8 +285,33 @@ export class StripeProvider implements PaymentProvider {
       'line_items[0][price_data][unit_amount]': req.chfCadauno * 100,
       'line_items[0][price_data][product_data][name]': 'MEMORIAE in regalo – un anno, piano Essenziale',
       'line_items[0][quantity]': req.quantity,
-      customer_email: req.email,
+      ...this.fatturazione('payment', null, req.email),
       'metadata[regalo]': req.orderId,
+      locale: 'it',
+      success_url: req.successUrl,
+      cancel_url: req.cancelUrl,
+    });
+    return { url: s.url };
+  }
+
+  async createVitaCheckout(req: VitaCheckoutRequest) {
+    const s = await this.post<{ url: string }>('checkout/sessions', {
+      mode: 'payment',
+      'line_items[0][price_data][currency]': 'chf',
+      'line_items[0][price_data][unit_amount]': PIANO_VITA.chf * 100,
+      'line_items[0][price_data][product_data][name]': 'MEMORIAE a vita – senza scadenza, Carta MEMORIAE inclusa',
+      'line_items[0][quantity]': 1,
+      ...this.fatturazione('payment', req.customerId, req.email),
+      // La Carta inclusa: spedizione in Svizzera e Liechtenstein, anche «presso» (c/o).
+      'shipping_address_collection[allowed_countries][0]': 'CH',
+      'shipping_address_collection[allowed_countries][1]': 'LI',
+      'custom_fields[0][key]': 'presso',
+      'custom_fields[0][label][type]': 'custom',
+      'custom_fields[0][label][custom]': 'Presso (c/o), facoltativo',
+      'custom_fields[0][type]': 'text',
+      'custom_fields[0][optional]': 'true',
+      client_reference_id: req.userId,
+      'metadata[vita]': req.userId,
       locale: 'it',
       success_url: req.successUrl,
       cancel_url: req.cancelUrl,
@@ -234,21 +332,10 @@ export class StripeProvider implements PaymentProvider {
     switch (ev.type) {
       case 'checkout.session.completed':
         if (o.metadata?.regalo) return { id: ev.id, kind: 'regali-pagati', orderId: String(o.metadata.regalo) };
-        if (o.metadata?.ordineCarte) {
-          const sd = o.collected_information?.shipping_details ?? o.shipping_details ?? null;
-          const a = sd?.address;
-          return {
-            id: ev.id,
-            kind: 'carte-pagate',
-            orderId: String(o.metadata.ordineCarte),
-            spedizione: a
-              ? {
-                  nome: String(sd.name ?? ''),
-                  presso: (o.custom_fields as { key: string; text?: { value?: string | null } }[] | undefined)?.find((f) => f.key === 'presso')?.text?.value ?? null,
-                  riga1: String(a.line1 ?? ''), riga2: a.line2 ?? null, cap: String(a.postal_code ?? ''), citta: String(a.city ?? ''), paese: String(a.country ?? '') }
-              : null,
-          };
+        if (o.metadata?.vita) {
+          return { id: ev.id, kind: 'vita-pagata', userId: String(o.metadata.vita), customerId: o.customer ? String(o.customer) : null, spedizione: spedizioneDa(o) };
         }
+        if (o.metadata?.ordineCarte) return { id: ev.id, kind: 'carte-pagate', orderId: String(o.metadata.ordineCarte), spedizione: spedizioneDa(o) };
         return {
           id: ev.id,
           kind: 'checkout-completato',
@@ -288,7 +375,10 @@ export class StripeProvider implements PaymentProvider {
 
 export class TrialProvider implements PaymentProvider {
   readonly name = 'prova' as const;
-  constructor(private readonly createTrialCheckout: (req: CheckoutRequest) => Promise<string>, private readonly appOrigin: string) {}
+  constructor(
+    private readonly createTrialCheckout: (req: { userId: string; plan: PianoSalvato; payerUserId?: string | null }) => Promise<string>,
+    private readonly appOrigin: string,
+  ) {}
 
   async createCheckout(req: CheckoutRequest) {
     const id = await this.createTrialCheckout(req);
@@ -303,6 +393,16 @@ export class TrialProvider implements PaymentProvider {
   /** In prova la pagina del regalo mostra un pulsante «Paga (prova)». */
   async createGiftCheckout(req: GiftCheckoutRequest) {
     return { url: `${this.appOrigin}/regala?prova=${req.orderId}` };
+  }
+
+  /** In prova: la stessa pagina finta dei pagamenti, poi l'indirizzo per la Carta inclusa. */
+  async createVitaCheckout(req: VitaCheckoutRequest) {
+    const id = await this.createTrialCheckout({ userId: req.userId, plan: 'vita' });
+    return { url: `${this.appOrigin}/?pagamento=${id}` };
+  }
+
+  async cancelSubscription() {
+    // In prova non c'è nessun abbonamento vero da chiudere.
   }
 
   async createPortal(_customerId: string, returnUrl: string) {

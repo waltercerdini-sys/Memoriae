@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { dimenticaPianoScelto, pianoScelto } from './pianoScelto';
-import { api, type OffertaPiano, type StatoPiano } from './api';
+import { api, type OffertaPiano, type OffertaVita, type StatoPiano } from './api';
 
 const data = (s: string) => new Date(s).toLocaleDateString('it-CH', { day: 'numeric', month: 'long', year: 'numeric' });
 const giorni = (s: string) => Math.max(0, Math.ceil((new Date(s).getTime() - Date.now()) / 86_400_000));
@@ -49,7 +49,9 @@ export function RigaPiano({
           ? 'Il rinnovo non è andato a buon fine: aggiorna il metodo di pagamento.'
           : st.copertoDa
             ? `Incluso nel piano Famiglia di ${st.copertoDa}.`
-            : st.rinnovoAutomatico
+            : st.aVita
+              ? 'MEMORIAE a vita: nessuna scadenza.'
+              : st.rinnovoAutomatico
               ? `Piano ${st.piano === 'famiglia' ? 'Famiglia' : 'Essenziale'} attivo.`
               : `Piano valido fino al ${data(st.validoFinoAl!)}, senza rinnovo.`;
   return (
@@ -163,6 +165,10 @@ function StatoGrande({ st, nomePiano }: { st: StatoPiano; nomePiano?: string }) 
     tono = 'attenzione';
     titolo = 'Il rinnovo non è andato a buon fine';
     sotto = 'Aggiorna il metodo di pagamento qui sotto: intanto tutto continua a funzionare.';
+  } else if (st.aVita) {
+    tono = 'ok';
+    titolo = '✓ MEMORIAE a vita';
+    sotto = 'Nessuna scadenza e nessun rinnovo: resta attiva finché vivi e, dopo, finché le tue persone di fiducia hanno ricevuto tutto.';
   } else if (st.copertoDa) {
     tono = 'ok';
     titolo = '✓ Incluso nel piano Famiglia';
@@ -187,6 +193,7 @@ export function Piano({ onIndietro }: { onIndietro: () => void }) {
   useEffect(() => dimenticaPianoScelto(), []);
   const [st, setSt] = useState<StatoPiano | null>(null);
   const [offerte, setOfferte] = useState<OffertaPiano[]>([]);
+  const [vita, setVita] = useState<OffertaVita | null>(null);
   const [prova, setProva] = useState(false);
   const [email, setEmail] = useState('');
   const [errore, setErrore] = useState<string | null>(null);
@@ -197,6 +204,7 @@ export function Piano({ onIndietro }: { onIndietro: () => void }) {
     const [s, p] = await Promise.all([api.abbonamento(), api.piani()]);
     setSt(s);
     setOfferte(p.piani);
+    setVita(p.vita);
     setProva(p.pagamentoDiProva);
   };
   useEffect(() => {
@@ -221,6 +229,23 @@ export function Piano({ onIndietro }: { onIndietro: () => void }) {
 
   if (!st) return <section className="passo">{errore ? <p className="avviso">{errore}</p> : <p className="tenue">Un momento…</p>}</section>;
   const attivo = (st.stato === 'attivo' || st.stato === 'in-ritardo') && !st.copertoDa;
+  const sceltoVita = scelto === 'vita';
+  const rigaVita = vita && !st.aVita && !st.copertoDa && (
+    <div className={`riquadro piano-vita ${sceltoVita ? 'evidenza' : ''}`}>
+      {sceltoVita && <p className="etichetta">Il piano che hai scelto</p>}
+      <h2>
+        {vita.nome} – CHF {vita.chf}, una volta sola
+      </h2>
+      <p>{vita.descrizione}.</p>
+      <p className="tenue">
+        IVA inclusa · nessun rinnovo · la cassaforte resta attiva finché vivi e, dopo, finché le tue persone di fiducia hanno ricevuto tutto.
+        {attivo && ' Il tuo abbonamento annuale si chiude, senza altri addebiti.'}
+      </p>
+      <button className={attivo ? 'secondario' : 'primario'} disabled={occupato} onClick={() => esegui(async () => vaiA((await api.pagaVita()).url))}>
+        {attivo ? 'Passa a MEMORIAE a vita' : 'Paga una volta con TWINT o carta'}
+      </button>
+    </div>
+  );
 
   return (
     <section className="passo">
@@ -233,12 +258,12 @@ export function Piano({ onIndietro }: { onIndietro: () => void }) {
       <button className="primario continua" onClick={onIndietro}>
         {st.stato === 'prova' ? 'Continua la prova gratuita' : 'Torna alla cassaforte'}
       </button>
-      {attivo && st.piano && (
+      {attivo && st.piano && !st.aVita && (
         <p className="tenue">{st.rinnovoAutomatico ? 'Il piano si rinnova da solo ogni anno: ti avvisiamo prima.' : 'Il piano non si rinnova da solo.'}</p>
       )}
       {st.haPortale && (
         <button className="secondario" disabled={occupato} onClick={() => esegui(async () => vaiA((await api.gestisciPagamento()).url))}>
-          Gestisci pagamento, ricevute e disdetta
+          {st.aVita ? 'Fatture e dati di pagamento' : 'Gestisci pagamento, ricevute e disdetta'}
         </button>
       )}
 
@@ -250,6 +275,7 @@ export function Piano({ onIndietro }: { onIndietro: () => void }) {
           <strong>Paghi oggi, i giorni di prova restano tuoi:</strong> l'anno pagato parte il {data(st.provaFinoAl)}, quando finisce la prova.
         </p>
       )}
+      {sceltoVita && rigaVita}
       {!attivo &&
         !st.copertoDa &&
         [...offerte].sort((a, b) => Number(b.id === scelto) - Number(a.id === scelto)).map((o) => (
@@ -259,11 +285,14 @@ export function Piano({ onIndietro }: { onIndietro: () => void }) {
               {o.nome} – CHF {o.chfAnno} all'anno
             </h2>
             <p>{o.descrizione}.</p>
+            <p className="tenue">IVA inclusa · si rinnova ogni anno, disdici quando vuoi.</p>
             <button className="primario" disabled={occupato} onClick={() => esegui(async () => vaiA((await api.paga(o.id)).url))}>
               Paga con TWINT o carta
             </button>
           </div>
         ))}
+
+      {!sceltoVita && rigaVita}
 
       {attivo && st.piano === 'famiglia' && (
         <div className="riquadro">
@@ -301,15 +330,18 @@ export function Piano({ onIndietro }: { onIndietro: () => void }) {
       )}
 
       <p className="tenue">
-        Il pagamento avviene sulla pagina sicura del servizio di pagamento: MEMORIAE non vede né conserva i dati della tua carta o del tuo conto.
+        Prezzi in franchi, IVA 8,1% inclusa: la fattura arriva per e-mail. Il pagamento avviene sulla pagina sicura del servizio di pagamento:
+        MEMORIAE non vede né conserva i dati della tua carta o del tuo conto.
         {prova && ' In questa versione di prova il pagamento è simulato: non si muove denaro.'}
       </p>
-      <CodiceRegalo
-        onAttivato={async (fino) => {
-          setEsito(`Regalo attivato: MEMORIAE è tua fino al ${data(fino)}.`);
-          setSt(await api.abbonamento());
-        }}
-      />
+      {!st.aVita && (
+        <CodiceRegalo
+          onAttivato={async (fino) => {
+            setEsito(`Regalo attivato: MEMORIAE è tua fino al ${data(fino)}.`);
+            setSt(await api.abbonamento());
+          }}
+        />
+      )}
       {esito && <p className="esito">{esito}</p>}
       {errore && <p className="avviso">{errore}</p>}
     </section>
@@ -318,7 +350,7 @@ export function Piano({ onIndietro }: { onIndietro: () => void }) {
 
 /** Solo prove: imita la pagina TWINT del servizio di pagamento. */
 export function PagamentoProva({ id }: { id: string }) {
-  const [info, setInfo] = useState<{ nome: string; chf: number; pagato: boolean; per: string | null } | null>(null);
+  const [info, setInfo] = useState<{ piano: string; nome: string; chf: number; pagato: boolean; per: string | null } | null>(null);
   const [errore, setErrore] = useState<string | null>(null);
   useEffect(() => {
     api.pagamentoProva(id).then(setInfo).catch((e) => setErrore(e.message));
@@ -331,15 +363,16 @@ export function PagamentoProva({ id }: { id: string }) {
       <h1>
         MEMORIAE {info.nome}: CHF {info.chf}.–
       </h1>
-      <p>Abbonamento annuale{info.per ? ` per ${info.per}` : ''}.</p>
+      <p>{info.piano === 'vita' ? 'Pagamento unico, senza scadenza, Carta MEMORIAE inclusa.' : `Abbonamento annuale${info.per ? ` per ${info.per}` : ''}.`}</p>
       <button
         className="primario"
         disabled={info.pagato}
         onClick={() =>
           api
             .pagaProva(id)
-            .then(() => {
-              window.location.href = '/?pagato=1';
+            .then((r) => {
+              // A vita: poi l'indirizzo per la Carta inclusa, come farebbe la pagina di Stripe.
+              window.location.href = r.ordineCarta ? `/?ordine-carte=${r.ordineCarta}` : '/?pagato=1';
             })
             .catch((e) => setErrore(e.message))
         }

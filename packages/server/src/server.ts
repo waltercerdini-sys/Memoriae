@@ -57,6 +57,8 @@ const app = buildApp({
           secretKey: config.STRIPE_SECRET_KEY!,
           webhookSecret: config.STRIPE_WEBHOOK_SECRET!,
           prices: { essenziale: config.STRIPE_PRICE_ESSENZIALE!, famiglia: config.STRIPE_PRICE_FAMIGLIA! },
+          taxRateId: config.STRIPE_TAX_RATE,
+          invoiceFooter: config.FATTURA_PIE,
         })
       : undefined,
   activation: {

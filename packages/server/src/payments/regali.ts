@@ -85,6 +85,9 @@ export async function riscattaCodice(db: Database, userId: string, testo: string
     if (!c || !c.paidAt) return { ok: false as const, errore: 'Questo codice non esiste. Controlla di averlo scritto giusto.' };
     if (c.redeemedAt) return { ok: false as const, errore: 'Questo codice è già stato usato.' };
     const s = await ensureSubscription(tx as unknown as Database, userId);
+    if (s.plan === 'vita' && s.status === 'attivo') {
+      return { ok: false as const, errore: 'MEMORIAE è già tua a vita: il codice puoi regalarlo a un\'altra persona.' };
+    }
     if (s.providerSubscriptionId && s.status === 'attivo' && !s.cancelAtPeriodEnd && s.paidUntil && s.paidUntil > now) {
       return { ok: false as const, errore: 'Hai già un abbonamento che si rinnova da solo: il codice puoi regalarlo a un\'altra persona.' };
     }

@@ -66,6 +66,10 @@ const ConfigSchema = z.object({
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
   STRIPE_PRICE_ESSENZIALE: z.string().optional(),
   STRIPE_PRICE_FAMIGLIA: z.string().optional(),
+  /** Aliquota IVA 8,1% «inclusa nel prezzo» creata nel pannello Stripe (txr_…). */
+  STRIPE_TAX_RATE: z.string().optional(),
+  /** Piè di pagina delle fatture: ragione sociale e numero IVA. */
+  FATTURA_PIE: z.string().default('Valmara14 Sagl, Arogno – N. IVA CHE-362.105.402 IVA – Prezzi IVA 8,1% inclusa'),
 });
 
 export type Config = Omit<z.infer<typeof ConfigSchema>, 'COOKIE_SECURE' | 'APP_ORIGIN'> & { COOKIE_SECURE: boolean; APP_ORIGIN: string };
@@ -97,8 +101,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (c.NODE_ENV === 'production' && !c.SMTP_HOST) {
     throw new Error('Configurazione non valida: in produzione serve l\'invio e-mail (SMTP_HOST, SMTP_USER, SMTP_PASSWORD)');
   }
-  if (c.PAYMENTS_PROVIDER === 'stripe' && !(c.STRIPE_SECRET_KEY && c.STRIPE_WEBHOOK_SECRET && c.STRIPE_PRICE_ESSENZIALE && c.STRIPE_PRICE_FAMIGLIA)) {
-    throw new Error('Configurazione non valida: per Stripe servono STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET e i due prezzi');
+  if (c.PAYMENTS_PROVIDER === 'stripe' && !(c.STRIPE_SECRET_KEY && c.STRIPE_WEBHOOK_SECRET && c.STRIPE_PRICE_ESSENZIALE && c.STRIPE_PRICE_FAMIGLIA && c.STRIPE_TAX_RATE)) {
+    throw new Error('Configurazione non valida: per Stripe servono STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, i due prezzi e STRIPE_TAX_RATE (IVA 8,1% inclusa)');
   }
   return { ...c, COOKIE_SECURE: cookieSecure, APP_ORIGIN: c.APP_ORIGIN ?? c.WEBAUTHN_ORIGINS[0] ?? 'http://localhost:5173' };
 }

@@ -27,7 +27,10 @@ export async function markCardOrderPaid(db: Database, mailer: Mailer, orderId: s
       to: u.email,
       subject: 'MEMORIAE – grazie, la tua Carta MEMORIAE è in preparazione',
       text:
-        `Ciao ${u.name.split(' ')[0]},\nabbiamo ricevuto il pagamento per ${o.quantity === 1 ? 'una carta' : `${o.quantity} carte`} (CHF ${o.amountChf}).\n` +
+        `Ciao ${u.name.split(' ')[0]},\n` +
+        (o.amountChf === 0
+          ? `la Carta MEMORIAE inclusa in MEMORIAE a vita è in preparazione.\n`
+          : `abbiamo ricevuto il pagamento per ${o.quantity === 1 ? 'una carta' : `${o.quantity} carte`} (CHF ${o.amountChf}).\n`) +
         (a ? `La spediamo a: ${a.nome}${a.presso?.trim() ? `, c/o ${a.presso.trim()}` : ''}, ${a.riga1}${a.riga2 ? `, ${a.riga2}` : ''}, ${a.cap} ${a.citta}.\n` : '') +
         (spedizioneCarte.da ? `Le prime carte partono da ${spedizioneCarte.da}: ti scriviamo quando la tua è in viaggio.\n` : '') +
         `Quando la ricevi, avvicinala al telefono con MEMORIAE aperta per attivarla.`,

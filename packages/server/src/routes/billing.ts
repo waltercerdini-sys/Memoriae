@@ -1,10 +1,10 @@
-import { and, eq, isNull, or } from 'drizzle-orm';
+import { and, desc, eq, isNull, or } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Database } from '../db/client';
-import { auditLog, persons, subscriptions, trialCheckouts, users, vaults } from '../db/schema';
+import { auditLog, cardOrders, persons, subscriptions, trialCheckouts, users, vaults } from '../db/schema';
 import type { Mailer } from '../mail/mailer';
-import { PLANS, type PaymentProvider } from '../payments/provider';
+import { PIANO_VITA, PLANS, type PaymentProvider, type PianoSalvato } from '../payments/provider';
 import { applyPaymentEvent, ensureSubscription, planStatus } from '../payments/subscriptions';
 import { requireUser } from './auth';
 import { isFiduciary } from './persons';
@@ -20,6 +20,8 @@ export async function billingRoutes(app: FastifyInstance, opts: { db: Database; 
   /** Prezzi pubblici. */
   app.get('/v1/piani', async () => ({
     piani: Object.entries(PLANS).map(([id, p]) => ({ id, nome: p.nome, chfAnno: p.chfAnno, descrizione: p.descrizione })),
+    vita: { nome: PIANO_VITA.nome, chf: PIANO_VITA.chf, descrizione: PIANO_VITA.descrizione },
+    ivaInclusa: true,
     pagamentoDiProva: payments.name === 'prova',
   }));
 
@@ -44,6 +46,22 @@ export async function billingRoutes(app: FastifyInstance, opts: { db: Database; 
       trialEnd: st.stato === 'prova' ? s.trialEndsAt : null,
     });
     await db.insert(auditLog).values({ actor: req.user!.id, action: 'pagamento-iniziato', details: { piano: body.data.piano, fornitore: payments.name } });
+    return { url };
+  });
+
+  /** MEMORIAE a vita: un solo pagamento. Si può scegliere in prova, con un piano annuale attivo o dopo la scadenza. */
+  app.post('/v1/abbonamento/vita', { preHandler: auth }, async (req, reply) => {
+    const st = await planStatus(db, req.user!);
+    if (st.aVita) return reply.code(409).send({ errore: 'MEMORIAE è già tua a vita.' });
+    const s = await ensureSubscription(db, req.user!.id);
+    const { url } = await payments.createVitaCheckout({
+      userId: req.user!.id,
+      email: req.user!.email,
+      customerId: s.providerCustomerId?.startsWith('prova-') ? null : s.providerCustomerId,
+      successUrl: `${appOrigin}/?pagato=1`,
+      cancelUrl: `${appOrigin}/?pagato=0`,
+    });
+    await db.insert(auditLog).values({ actor: req.user!.id, action: 'pagamento-iniziato', details: { piano: 'vita', fornitore: payments.name } });
     return { url };
   });
 
@@ -113,7 +131,7 @@ export async function billingRoutes(app: FastifyInstance, opts: { db: Database; 
       } catch {
         return reply.code(400).send({ errore: 'Avviso non valido' });
       }
-      const esito = await applyPaymentEvent(db, mailer, ev);
+      const esito = await applyPaymentEvent(db, mailer, ev, { payments });
       return { ricevuto: true, esito };
     });
   });
@@ -126,7 +144,7 @@ export async function billingRoutes(app: FastifyInstance, opts: { db: Database; 
       const [c] = p.success ? await db.select().from(trialCheckouts).where(and(eq(trialCheckouts.id, p.data.id), mio)) : [];
       if (!c) return reply.code(404).send({ errore: 'Pagamento non trovato' });
       const [o] = c.userId !== req.user!.id ? await db.select({ nome: users.name }).from(users).where(eq(users.id, c.userId)) : [];
-      return { piano: c.plan, nome: PLANS[c.plan].nome, chf: c.amountChf, pagato: !!c.paidAt, per: o?.nome ?? null };
+      return { piano: c.plan, nome: c.plan === 'vita' ? PIANO_VITA.nome : PLANS[c.plan].nome, chf: c.amountChf, pagato: !!c.paidAt, per: o?.nome ?? null };
     });
 
     app.post('/v1/pagamenti/prova/:id/paga', { preHandler: auth }, async (req, reply) => {
@@ -139,6 +157,17 @@ export async function billingRoutes(app: FastifyInstance, opts: { db: Database; 
         .where(and(eq(trialCheckouts.id, p.data.id), or(eq(trialCheckouts.userId, req.user!.id), eq(trialCheckouts.payerUserId, req.user!.id)), isNull(trialCheckouts.paidAt)))
         .returning();
       if (!c) return reply.code(404).send({ errore: 'Pagamento non trovato o già fatto' });
+      if (c.plan === 'vita') {
+        // Stesso percorso dell'avviso vero; l'indirizzo della Carta inclusa lo chiede poi l'app.
+        await applyPaymentEvent(db, mailer, { id: `prova-vita-${c.id}`, kind: 'vita-pagata', userId: c.userId, customerId: `prova-${c.userId}`, spedizione: null }, { payments });
+        const [o] = await db
+          .select({ id: cardOrders.id })
+          .from(cardOrders)
+          .where(and(eq(cardOrders.userId, c.userId), eq(cardOrders.amountChf, 0), eq(cardOrders.status, 'in-attesa')))
+          .orderBy(desc(cardOrders.createdAt))
+          .limit(1);
+        return { ok: true, ordineCarta: o?.id ?? null };
+      }
       // Come Stripe: pagando durante la prova, l'anno parte alla fine della prova.
       const sub = await ensureSubscription(db, c.userId);
       const paidUntil = new Date(Math.max(now.getTime(), sub.status === 'prova' && !sub.paidUntil ? sub.trialEndsAt.getTime() : 0));
@@ -163,10 +192,10 @@ export async function billingRoutes(app: FastifyInstance, opts: { db: Database; 
 
 /** Crea il «pagamento» per la pagina di prova. */
 export function trialCheckoutFactory(db: Database) {
-  return async (req: { userId: string; plan: 'essenziale' | 'famiglia'; payerUserId?: string | null }) => {
+  return async (req: { userId: string; plan: PianoSalvato; payerUserId?: string | null }) => {
     const [c] = await db
       .insert(trialCheckouts)
-      .values({ userId: req.userId, plan: req.plan, amountChf: PLANS[req.plan].chfAnno, payerUserId: req.payerUserId ?? null })
+      .values({ userId: req.userId, plan: req.plan, amountChf: req.plan === 'vita' ? PIANO_VITA.chf : PLANS[req.plan].chfAnno, payerUserId: req.payerUserId ?? null })
       .returning({ id: trialCheckouts.id });
     return c!.id;
   };

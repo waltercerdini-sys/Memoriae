@@ -183,7 +183,7 @@ export function PagamentoCarteProva({ id }: { id: string }) {
     >
       <p className="avviso">Pagina di prova: qui ci sarebbe la pagina sicura di TWINT o della carta di credito. Non si muove denaro.</p>
       <h1>
-        {info.quantita === 1 ? 'Carta MEMORIAE' : `${info.quantita} Carte MEMORIAE`}: CHF {info.chf}.–
+        {info.quantita === 1 ? 'Carta MEMORIAE' : `${info.quantita} Carte MEMORIAE`}: {info.chf === 0 ? 'inclusa in MEMORIAE a vita' : `CHF ${info.chf}.–`}
       </h1>
       <h2>Indirizzo di spedizione</h2>
       {info.regalo && <p className="tenue">È un regalo: puoi scrivere l'indirizzo della persona che la riceverà.</p>}
@@ -207,7 +207,7 @@ export function PagamentoCarteProva({ id }: { id: string }) {
       </label>
       {errore && <p className="avviso">{errore}</p>}
       <button className="primario" type="submit" disabled={info.pagato}>
-        Paga con TWINT (prova)
+        {info.chf === 0 ? 'Conferma l\'indirizzo' : 'Paga con TWINT (prova)'}
       </button>
       <button
         className="link"
@@ -298,7 +298,7 @@ export function CartaMemoriae(p: { onIndietro: () => void; esito?: string | null
       >
         {occupato ? 'Un momento…' : 'Ordina e paga'}
       </button>
-      <p className="tenue">Spedizione in Svizzera e Liechtenstein. CHF {stato?.prezzo ?? 25}.– a carta, spedizione compresa.</p>
+      <p className="tenue">Spedizione in Svizzera e Liechtenstein. CHF {stato?.prezzo ?? 25}.– a carta, IVA e spedizione comprese.</p>
       {stato?.spedizioneDa && (
         <p className="riquadro evidenza">
           <strong>In prenotazione:</strong> le prime carte partono da {stato.spedizioneDa}. Ordinala ora: ti scriviamo quando è in viaggio.
@@ -312,7 +312,7 @@ export function CartaMemoriae(p: { onIndietro: () => void; esito?: string | null
             {stato.ordini.map((o) => (
               <li key={o.id} className="riquadro">
                 <p>
-                  <strong>{o.quantita === 1 ? '1 carta' : `${o.quantita} carte`}</strong> · CHF {o.chf}.– · {giorno(o.creatoIl)}
+                  <strong>{o.quantita === 1 ? '1 carta' : `${o.quantita} carte`}</strong> · {o.chf === 0 ? 'inclusa' : `CHF ${o.chf}.–`} · {giorno(o.creatoIl)}
                   {o.regalo && ' · regalo'}
                 </p>
                 <p className="tenue">

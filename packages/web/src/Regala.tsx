@@ -55,7 +55,7 @@ function FormRegalo() {
           <input type="number" min={1} max={50} value={quantita} onChange={(e) => setQuantita(Math.max(1, Math.min(50, Number(e.target.value) || 1)))} />
         </label>
         <p className="riquadro evidenza">
-          <strong>Totale: CHF {quantita * prezzo}</strong> ({quantita === 1 ? 'un anno' : `${quantita} anni, uno per persona`}, piano Essenziale). Si paga una volta,
+          <strong>Totale: CHF {quantita * prezzo}, IVA inclusa</strong> ({quantita === 1 ? 'un anno' : `${quantita} anni, uno per persona`}, piano Essenziale). Si paga una volta,
           con TWINT o con carta; nessun rinnovo automatico.
         </p>
         {errore && <p className="avviso">{errore}</p>}
