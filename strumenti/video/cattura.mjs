@@ -18,8 +18,8 @@ async function crop(loc, n, m = 12) {
 }
 await page.goto(BASE);
 await page.getByRole('button', { name: 'Crea la tua cassaforte' }).click();
-await page.getByLabel('Nome e cognome').fill('Laura Bernasconi');
-await page.getByLabel('E-mail').fill(`laura+${Date.now()}@example.ch`);
+await page.getByLabel('Nome e cognome').fill('Walter Bernasconi');
+await page.getByLabel('E-mail').fill(`walter+${Date.now()}@example.ch`);
 await page.getByRole('button', { name: 'Continua' }).click();
 await page.getByLabel('Ho stampato o scritto il codice').check();
 await page.getByRole('button', { name: 'Vai alla cassaforte' }).click();
@@ -84,7 +84,7 @@ await page.getByRole('checkbox', { name: /Martina/ }).check();
 await page.getByRole('checkbox', { name: /Matteo/ }).check();
 await page.getByRole('radio', { name: /Appena possibile/ }).check();
 await page.getByLabel('Titolo').fill('Per Martina e Matteo');
-await page.getByLabel('La lettera').fill('Cari Martina e Matteo,\n\nnella cassaforte trovi tutto quello che serve: i conti, le foto delle vacanze in Engadina e le istruzioni per la casa.\n\nVi voglio bene,\nla mamma');
+await page.getByLabel('La lettera').fill('Cari Martina e Matteo,\n\nnella cassaforte trovi tutto quello che serve: i conti, le foto delle vacanze in Engadina e le istruzioni per la casa.\n\nVi voglio bene,\nBabbo');
 await page.waitForTimeout(300);
 {
   const t = await page.getByText('Titolo', { exact: true }).boundingBox();
