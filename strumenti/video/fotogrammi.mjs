@@ -10,10 +10,10 @@ const C = 'file:///home/claude/video/cattura';
 
 const scene = [
   // id, didascalia, titolo nel telefono, immagine (o null), tipo
-  { id: 'a0', dida: "Scrivi cosa c'è:<br>conti, abbonamenti, e&#8209;mail.", sez: 'Voci', img: 'v0' },
-  { id: 'a1', dida: "Scrivi cosa c'è:<br>conti, abbonamenti, e&#8209;mail.", sez: 'Voci', img: 'v1' },
-  { id: 'a2', dida: "Scrivi cosa c'è:<br>conti, abbonamenti, e&#8209;mail.", sez: 'Voci', img: 'v2' },
-  { id: 'a3', dida: "Scrivi cosa c'è:<br>conti, abbonamenti, e&#8209;mail.", sez: 'Voci', img: 'v3' },
+  { id: 'a0', dida: "Scrivi cosa lasci:<br>conti, abbonamenti, e&#8209;mail.", sez: 'Voci', img: 'v0' },
+  { id: 'a1', dida: "Scrivi cosa lasci:<br>conti, abbonamenti, e&#8209;mail.", sez: 'Voci', img: 'v1' },
+  { id: 'a2', dida: "Scrivi cosa lasci:<br>conti, abbonamenti, e&#8209;mail.", sez: 'Voci', img: 'v2' },
+  { id: 'a3', dida: "Scrivi cosa lasci:<br>conti, abbonamenti, e&#8209;mail.", sez: 'Voci', img: 'v3' },
   { id: 'b0', dida: 'Scegli di chi fidarti.', sez: 'Persone', img: null },
   { id: 'b1', dida: 'Scegli di chi fidarti.', sez: 'Persone', img: 'g1' },
   { id: 'c0', dida: 'Lascia due parole<br>a chi resta.', sez: 'Ricordi', img: 'l1' },
