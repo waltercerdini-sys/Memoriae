@@ -24,15 +24,17 @@ await page.getByRole('button', { name: 'Continua' }).click();
 await page.getByLabel('Ho stampato o scritto il codice').check();
 await page.getByRole('button', { name: 'Vai alla cassaforte' }).click();
 await page.getByRole('heading', { name: /La cassaforte di/ }).waitFor();
-// Prima Giulia, poi le voci: così ogni voce può andare a lei.
+// Prima i figli, poi le voci: così ogni voce può andare a loro.
 await page.getByRole('tab', { name: 'Persone' }).click();
-await page.getByRole('button', { name: 'Aggiungi una persona' }).click();
-await page.getByRole('radio', { name: /^Destinatario/ }).check();
-await page.getByLabel('Nome', { exact: true }).fill('Giulia (figlia)');
-await page.getByRole('button', { name: 'Salva' }).click();
-await page.getByText('Giulia (figlia)').first().waitFor();
+for (const nome of ['Martina (figlia)', 'Matteo (figlio)']) {
+  await page.getByRole('button', { name: 'Aggiungi una persona' }).click();
+  await page.getByRole('radio', { name: /^Destinatario/ }).check();
+  await page.getByLabel('Nome', { exact: true }).fill(nome);
+  await page.getByRole('button', { name: 'Salva' }).click();
+  await page.getByText(nome).first().waitFor();
+}
 await page.waitForTimeout(400);
-await crop(page.locator('ul.voci', { hasText: 'Giulia' }).first(), 'g1');
+await crop(page.locator('ul.voci', { hasText: 'Matteo' }).first(), 'g1');
 await page.getByRole('tab', { name: 'Voci' }).click();
 
 await page.getByRole('button', { name: 'Trova tutto' }).click();
@@ -52,7 +54,11 @@ await crop(page.locator('ul.voci').first(), 'v0');
 const nomi = [/PostFinance/, /Swisscom/, /Google/];
 for (let i = 0; i < nomi.length; i++) {
   await page.locator('ul.voci button.voce', { hasText: nomi[i] }).first().click();
-  await page.getByRole('checkbox', { name: /Giulia/ }).first().check();
+  // PostFinance a tutti e due, Swisscom a Matteo, Google a Martina.
+  for (const chi of i === 0 ? [/Martina/, /Matteo/] : i === 1 ? [/Matteo/] : [/Martina/]) {
+    await page.getByRole('checkbox', { name: chi }).first().check();
+    await page.waitForTimeout(500);
+  }
   await page.waitForTimeout(700);
   await page.getByLabel("Cosa fare dell'account").selectOption({ index: i === 1 ? 2 : 1 });
   await page.waitForTimeout(700);
@@ -60,11 +66,11 @@ for (let i = 0; i < nomi.length; i++) {
   if (await fatto.count()) { await fatto.first().check(); await page.waitForTimeout(800); }
   const gruppo = page.getByLabel(/Gestione account inattivo/).first();
   if (await gruppo.count()) {
-    await gruppo.getByLabel('Nome e cognome').fill('Giulia Bernasconi');
+    await gruppo.getByLabel('Nome e cognome').fill('Martina Bernasconi');
     const em = gruppo.getByLabel(/E-mail/);
-    if (await em.count()) await em.first().fill('giulia.bernasconi@bluewin.ch');
+    if (await em.count()) await em.first().fill('martina.bernasconi@bluewin.ch');
     await gruppo.getByRole('button', { name: 'Aggiungi', exact: true }).click();
-    await gruppo.getByRole('listitem').filter({ hasText: 'Giulia Bernasconi' }).waitFor();
+    await gruppo.getByRole('listitem').filter({ hasText: 'Martina Bernasconi' }).waitFor();
     await page.waitForTimeout(800);
   }
   await page.getByRole('button', { name: "Torna all'elenco", exact: true }).click();
@@ -74,10 +80,11 @@ for (let i = 0; i < nomi.length; i++) {
 }
 await page.getByRole('tab', { name: 'Ricordi' }).click();
 await page.getByRole('button', { name: '✉ Scrivi una lettera' }).click();
-await page.getByRole('checkbox', { name: /Giulia/ }).check();
+await page.getByRole('checkbox', { name: /Martina/ }).check();
+await page.getByRole('checkbox', { name: /Matteo/ }).check();
 await page.getByRole('radio', { name: /Appena possibile/ }).check();
-await page.getByLabel('Titolo').fill('Per Giulia');
-await page.getByLabel('La lettera').fill('Cara Giulia,\n\nnella cassaforte trovi tutto quello che serve: i conti, le foto delle vacanze in Engadina e le istruzioni per la casa.\n\nTi voglio bene,\nla mamma');
+await page.getByLabel('Titolo').fill('Per Martina e Matteo');
+await page.getByLabel('La lettera').fill('Cari Martina e Matteo,\n\nnella cassaforte trovi tutto quello che serve: i conti, le foto delle vacanze in Engadina e le istruzioni per la casa.\n\nVi voglio bene,\nla mamma');
 await page.waitForTimeout(300);
 {
   const t = await page.getByText('Titolo', { exact: true }).boundingBox();
@@ -90,6 +97,6 @@ await page.waitForTimeout(300);
 await page.getByRole('button', { name: 'Chiudi la lettera nella cassaforte' }).click();
 await page.getByText('Lettera chiusa nella cassaforte').waitFor();
 await page.waitForTimeout(400);
-await crop(page.locator('li', { hasText: 'Per Giulia' }).first(), 'l2');
+await crop(page.locator('li', { hasText: 'Per Martina e Matteo' }).first(), 'l2');
 await b.close();
 console.log('ok');
