@@ -10,10 +10,10 @@ const C = 'file:///home/claude/video/cattura';
 
 const scene = [
   // id, didascalia, titolo nel telefono, immagine (o null), tipo
-  { id: 'a0', dida: "Scrivi cosa lasci:<br>conti, abbonamenti, e&#8209;mail.", sez: 'Voci', img: 'v0' },
-  { id: 'a1', dida: "Scrivi cosa lasci:<br>conti, abbonamenti, e&#8209;mail.", sez: 'Voci', img: 'v1' },
-  { id: 'a2', dida: "Scrivi cosa lasci:<br>conti, abbonamenti, e&#8209;mail.", sez: 'Voci', img: 'v2' },
-  { id: 'a3', dida: "Scrivi cosa lasci:<br>conti, abbonamenti, e&#8209;mail.", sez: 'Voci', img: 'v3' },
+  { id: 'a0', dida: "Scrivi cosa lasci:<br>conti, abbonamenti, e&#8209;mail.<span class='nota'>Oppure lascia che MEMORIAE li trovi da sé, tra le password salvate sul telefono o sul computer.</span>", sez: 'Voci', img: 'v0' },
+  { id: 'a1', dida: "Scrivi cosa lasci:<br>conti, abbonamenti, e&#8209;mail.<span class='nota'>Oppure lascia che MEMORIAE li trovi da sé, tra le password salvate sul telefono o sul computer.</span>", sez: 'Voci', img: 'v1' },
+  { id: 'a2', dida: "Scrivi cosa lasci:<br>conti, abbonamenti, e&#8209;mail.<span class='nota'>Oppure lascia che MEMORIAE li trovi da sé, tra le password salvate sul telefono o sul computer.</span>", sez: 'Voci', img: 'v2' },
+  { id: 'a3', dida: "Scrivi cosa lasci:<br>conti, abbonamenti, e&#8209;mail.<span class='nota'>Oppure lascia che MEMORIAE li trovi da sé, tra le password salvate sul telefono o sul computer.</span>", sez: 'Voci', img: 'v3' },
   { id: 'b0', dida: 'Scegli di chi fidarti.', sez: 'Persone', img: null },
   { id: 'b1', dida: 'Scegli di chi fidarti.', sez: 'Persone', img: 'g1' },
   { id: 'c0', dida: 'Lascia due parole<br>a chi resta.', sez: 'Ricordi', img: 'l1' },
@@ -29,7 +29,8 @@ const css = (v) => `
 *{box-sizing:border-box;margin:0}
 html,body{width:${v ? 1080 : 1280}px;height:${v ? 1920 : 720}px;overflow:hidden}
 body{background:#f7f5ef;color:#23362f;font-family:Nunito,sans-serif;display:flex;${v ? 'flex-direction:column;align-items:center;padding:150px 80px 0;gap:90px' : 'align-items:center;gap:72px;padding:0 96px'}}
-.dida{font-family:Domine,serif;font-weight:700;font-size:${v ? 76 : 50}px;line-height:1.14;letter-spacing:-.01em;${v ? 'text-align:center;min-height:270px;display:flex;align-items:center' : 'flex:1'}}
+.dida{font-family:Domine,serif;font-weight:700;font-size:${v ? 76 : 50}px;line-height:1.14;letter-spacing:-.01em;${v ? 'text-align:center;min-height:270px;display:flex;flex-direction:column;justify-content:center' : 'flex:1'}}
+.dida .nota{display:block;font-family:Nunito,sans-serif;font-weight:400;font-size:${v ? 34 : 21}px;line-height:1.45;letter-spacing:0;color:#2f6b57;margin-top:${v ? 34 : 22}px;max-width:${v ? 820 : 470}px${v ? ';margin-inline:auto' : ''}}
 .dida small{display:block;font-family:Nunito,sans-serif;font-weight:800;font-size:${v ? 30 : 20}px;letter-spacing:.32em;color:#2f6b57;margin-bottom:${v ? 34 : 22}px}
 .tel{width:${v ? 760 : 420}px;height:${v ? 1180 : 640}px;border-radius:${v ? 64 : 40}px;background:#23362f;padding:${v ? 18 : 10}px;box-shadow:0 30px 70px -30px rgba(35,54,47,.55);flex:none}
 .schermo{width:100%;height:100%;border-radius:${v ? 48 : 31}px;overflow:hidden;background:#f7f5ef;display:flex;flex-direction:column}
