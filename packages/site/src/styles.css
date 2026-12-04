@@ -476,6 +476,26 @@ mark.da-completare {
   gap: 6px;
 }
 
+/* --- Video di 15 secondi -------------------------------------------------- */
+.video-prova .giro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding-block: 8px 48px;
+}
+
+.video-memoriae {
+  width: 100%;
+  max-width: 960px;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 18px;
+  border: 1px solid var(--linea);
+  background: #f7f5ef;
+  box-shadow: 0 24px 60px -32px rgba(35, 54, 47, 0.5);
+}
+
 /* --- Prezzi ---------------------------------------------------------------- */
 .prezzi {
   display: grid;

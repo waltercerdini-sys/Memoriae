@@ -49,8 +49,8 @@ export function statoVoce(v: Voce, fornitori: Fornitore[]): StatoVoce {
     const fz = funzioneErede(v);
     const contatti = v.contenuto.erede?.contatti ?? [];
     if (!v.contenuto.impostatoDaVivo && contatti.length === 0) manca.push('funzione d\'eredità da impostare');
-    else if (fz && contatti.length === 0) manca.push(`chi è il ${fz.singolare}`);
-    else if (fz?.chiave && !documentoChiave(v)) manca.push(`${fz.chiave.nome} del ${fz.singolare}`);
+    else if (fz && contatti.length === 0) manca.push(`chi è ${fz.singolare.startsWith('persona') ? 'la' : 'il'} ${fz.singolare}`);
+    else if (fz?.chiave && !documentoChiave(v)) manca.push(`${fz.chiave.nome} ${fz.singolare.startsWith('persona') ? 'della' : 'del'} ${fz.singolare}`);
   }
   return { completa: manca.length === 0, manca };
 }

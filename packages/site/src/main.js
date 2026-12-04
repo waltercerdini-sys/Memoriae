@@ -24,3 +24,16 @@ if (da && /^[a-z0-9-]{1,40}$/i.test(da)) {
     }
   }
 }
+
+// Video di 15 secondi: chi ha chiesto meno animazioni lo avvia da sé.
+try {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (const v of document.querySelectorAll('video.video-memoriae')) {
+      v.removeAttribute('autoplay');
+      v.pause();
+      v.controls = true;
+    }
+  }
+} catch {
+  /* niente */
+}
