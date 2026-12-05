@@ -47,7 +47,7 @@ await page.getByText('La carta non apre la tua cassaforte.').waitFor();
 await page.getByLabel(/È un regalo/).check();
 await shot(page, '01-ordina');
 await page.getByRole('button', { name: 'Ordina e paga' }).click();
-await page.getByRole('heading', { name: 'Carta MEMORIAE: CHF 25.–' }).waitFor();
+await page.getByRole('heading', { name: 'Carta MEMORIAE: CHF 29.–' }).waitFor();
 await page.getByLabel('Nome e cognome').fill('Giulia Bianchi');
 await page.getByLabel('Presso (c/o), facoltativo').fill('Casa anziani Al Lago');
 await page.getByLabel('Via e numero').fill('Via Lunga 1');

@@ -42,11 +42,11 @@ describe('Carta MEMORIAE (NFC)', () => {
     await req(rosa, 'POST', `/v1/cassaforte/persone/${annaId}/invito`);
     await req(anna, 'POST', '/v1/inviti/accetta', { token: inviteToken(anna.email) });
 
-    // Ordine: 2 carte da CHF 25, pagamento di prova con l'indirizzo di spedizione.
+    // Ordine: 2 carte da CHF 29, pagamento di prova con l'indirizzo di spedizione.
     const ord = await req(rosa, 'POST', '/v1/carte/ordina', { quantita: 2, regalo: true });
     expect(ord.statusCode).toBe(200);
     const orderId = new URL(ord.json().url).searchParams.get('ordine-carte')!;
-    expect((await req(rosa, 'GET', `/v1/carte/ordini/${orderId}`)).json()).toMatchObject({ quantita: 2, chf: 50, pagato: false });
+    expect((await req(rosa, 'GET', `/v1/carte/ordini/${orderId}`)).json()).toMatchObject({ quantita: 2, chf: 58, pagato: false });
     expect((await req(rosa, 'POST', `/v1/carte/ordini/${orderId}/paga-prova`, { nome: 'Rosa Bianchi', riga1: 'Via Lunga 1', cap: '123', citta: 'Arogno', paese: 'CH' })).statusCode).toBe(400);
     expect((await req(rosa, 'POST', `/v1/carte/ordini/${orderId}/paga-prova`, { nome: 'Rosa Bianchi', presso: 'Casa anziani Al Lago', riga1: 'Via Lunga 1', cap: '6822', citta: 'Arogno', paese: 'CH' })).statusCode).toBe(200);
     expect(mailer.sent.at(-1)).toMatchObject({ to: rosa.email, subject: expect.stringContaining('in preparazione') });
@@ -95,7 +95,7 @@ describe('Carta MEMORIAE (NFC)', () => {
     // Carta persa: disattivata dalla proprietaria.
     const carte = (await req(rosa, 'GET', '/v1/carte')).json();
     expect(carte.carte).toHaveLength(2);
-    expect(carte.ordini[0]).toMatchObject({ quantita: 2, chf: 50, stato: 'spedito', regalo: true });
+    expect(carte.ordini[0]).toMatchObject({ quantita: 2, chf: 58, stato: 'spedito', regalo: true });
     const attiva = carte.carte.find((c: { stato: string }) => c.stato === 'attiva');
     expect((await req(anna, 'POST', `/v1/carte/${attiva.id}/disattiva`)).statusCode).toBe(404);
     expect((await req(rosa, 'POST', `/v1/carte/${attiva.id}/disattiva`)).statusCode).toBe(200);

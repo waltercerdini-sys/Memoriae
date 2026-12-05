@@ -45,7 +45,7 @@ export interface CheckoutRequest {
 }
 
 /** Prezzo di una Carta MEMORIAE (NFC), in franchi: venduta a parte, anche come regalo. */
-export const PREZZO_CARTA_CHF = 25;
+export const PREZZO_CARTA_CHF = 29;
 
 export interface CardCheckoutRequest {
   orderId: string;

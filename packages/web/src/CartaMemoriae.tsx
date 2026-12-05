@@ -269,7 +269,7 @@ export function CartaMemoriae(p: { onIndietro: () => void; esito?: string | null
             ))}
           </select>
         </label>
-        <p className="prezzo-carta">CHF {(stato?.prezzo ?? 25) * quante}.–</p>
+        <p className="prezzo-carta">CHF {(stato?.prezzo ?? 29) * quante}.–</p>
       </div>
       <label className="spunta">
         <input type="checkbox" checked={regalo} onChange={(e) => setRegalo(e.target.checked)} />
@@ -298,7 +298,7 @@ export function CartaMemoriae(p: { onIndietro: () => void; esito?: string | null
       >
         {occupato ? 'Un momento…' : 'Ordina e paga'}
       </button>
-      <p className="tenue">Spedizione in Svizzera e Liechtenstein. CHF {stato?.prezzo ?? 25}.– a carta, IVA e spedizione comprese.</p>
+      <p className="tenue">Spedizione in Svizzera e Liechtenstein. CHF {stato?.prezzo ?? 29}.– a carta, IVA e spedizione comprese.</p>
       {stato?.spedizioneDa && (
         <p className="riquadro evidenza">
           <strong>In prenotazione:</strong> le prime carte partono da {stato.spedizioneDa}. Ordinala ora: ti scriviamo quando è in viaggio.
