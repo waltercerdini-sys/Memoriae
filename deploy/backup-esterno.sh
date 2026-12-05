@@ -42,7 +42,7 @@ case "${1:-}" in
       echo "Le due frasi non coincidono, o la frase è troppo corta (almeno 20 caratteri). Riprova."; exit 1
     fi
     rclone config create memoriae-swift swift \
-      auth "$AUTH" auth_version 3 user "$UTENTE" key "$CHIAVE" domain default \
+      auth "$AUTH" auth_version 3 user "$UTENTE" key "$CHIAVE" domain Default \
       tenant "$PROGETTO" tenant_domain default region "$REGIONE" --non-interactive >/dev/null
     rclone config create memoriae-cifrato crypt \
       remote "memoriae-swift:$CONTENITORE" password "$FRASE" filename_encryption standard --non-interactive --obscure >/dev/null
