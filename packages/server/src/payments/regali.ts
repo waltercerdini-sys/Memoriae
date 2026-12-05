@@ -29,6 +29,11 @@ export function normalizzaCodiceRegalo(s: string): string | null {
   return `RG-${t.slice(0, 4)}-${t.slice(4)}`;
 }
 
+/** Pagina del sito dove si scrive il codice regalo: app.memoriae.ch → memoriae.ch/regalo. */
+export function paginaRegalo(appOrigin: string): string {
+  return guidaInizia(appOrigin).replace(/\/inizia$/, '/regalo');
+}
+
 /** Pagina «Come cominciare» del sito: app.memoriae.ch → memoriae.ch/inizia. */
 export function guidaInizia(appOrigin: string): string {
   try {
@@ -62,7 +67,7 @@ export async function markGiftOrderPaid(db: Database, mailer: Mailer, appOrigin:
       `Ciao ${o.buyerName.split(' ')[0]},\ngrazie: abbiamo ricevuto il pagamento (CHF ${o.amountChf}).\n\n` +
       `Ogni codice vale un anno di MEMORIAE (piano Essenziale) per una persona:\n\n` +
       codici.map((c) => `  ${c}   →   ${appOrigin}/?regalo=${c}`).join('\n') +
-      `\n\nCome si usa: chi riceve il regalo apre il collegamento (oppure va su ${appOrigin} e scrive il codice nella pagina «Il tuo piano»), ` +
+      `\n\nCome si usa: chi riceve il regalo apre il collegamento (oppure va su ${paginaRegalo(appOrigin)} e scrive il codice), ` +
       `crea la propria cassaforte e il regalo si attiva automaticamente. Non serve nessun dato di pagamento.\n\n` +
       `Puoi stampare il codice in un biglietto o inoltrare il collegamento per e-mail. Ogni codice si usa una sola volta.\n\n` +
       `Per chi lo riceve c'è una guida semplice, passo per passo: ${guidaInizia(appOrigin)}`,

@@ -735,6 +735,11 @@ mark.da-completare {
 /* --- Pagina «Come cominciare» --------------------------------------------- */
 .riquadro-regalo { margin: 20px 0; padding: 16px 18px; border: 2px dashed var(--verde); border-radius: 14px; line-height: 1.55; }
 .riquadro-regalo strong { display: block; margin-bottom: 4px; }
+.modulo-regalo { display: flex; flex-direction: column; gap: 10px; max-width: 420px; }
+.modulo-regalo input { font: inherit; font-size: 1.25rem; letter-spacing: 0.08em; padding: 12px 14px; border: 1px solid var(--linea); border-radius: 10px; background: var(--foglio); color: inherit; }
+.modulo-regalo input:focus { outline: 3px solid var(--verde); outline-offset: 1px; }
+.modulo-regalo .bottone { align-self: flex-start; border: 0; cursor: pointer; }
+.errore-regalo { color: #9b2c1f; margin: 0; }
 .passi.verticali { grid-template-columns: minmax(0, 1fr); max-width: 760px; }
 .passi.verticali .elenco-punti { margin-top: 10px; }
 .passi.verticali .elenco-punti { list-style: disc; padding-left: 1.2em; }

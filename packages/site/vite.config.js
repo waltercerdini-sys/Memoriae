@@ -31,6 +31,7 @@ export default defineConfig(({ command }) => ({
         noteLegali: resolve(import.meta.dirname, 'note-legali.html'),
         professionisti: resolve(import.meta.dirname, 'professionisti.html'),
         inizia: resolve(import.meta.dirname, 'inizia.html'),
+        regalo: resolve(import.meta.dirname, 'regalo.html'),
       },
     },
   },

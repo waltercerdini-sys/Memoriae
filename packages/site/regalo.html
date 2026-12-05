@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#23362F" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="description" content="Hai ricevuto MEMORIAE in regalo? Scrivi qui il codice: il regalo si attiva automaticamente." />
+    <title>Attiva il regalo – MEMORIAE</title>
+    <script type="module" src="/src/main.js"></script>
+  </head>
+  <body>
+    <header class="testata">
+      <div class="giro">
+        <a class="marchio" href="./">MEMORIAE</a>
+        <nav class="menu" aria-label="Sezioni">
+          <a href="inizia.html">Come cominciare</a>
+          <a class="bottone" href="{{appUrl}}">Apri MEMORIAE</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="apertura professionisti">
+        <div class="giro">
+          <div class="testo">
+            <p class="occhiello">MEMORIAE in regalo</p>
+            <h1>Hai ricevuto MEMORIAE in regalo.</h1>
+            <p class="sotto">Scrivi il codice che trovi sul biglietto o nell'e-mail. Poi crei la tua cassaforte e il regalo si attiva automaticamente.</p>
+            <form class="riquadro-regalo modulo-regalo" id="modulo-regalo" novalidate>
+              <label for="codice"><strong>Il tuo codice</strong></label>
+              <input id="codice" name="codice" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="RG-XXXX-XXXX" maxlength="20" required />
+              <p class="errore-regalo" id="errore-regalo" hidden>Il codice ha questa forma: RG-, poi 4 lettere o numeri, un trattino e altri 4. Controlla e riprova.</p>
+              <button class="bottone" type="submit">Attiva il regalo</button>
+            </form>
+            <p class="piccolo">Hai già una cassaforte? Va bene lo stesso: entra con la tua passkey e il regalo si aggiunge al tuo piano.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="piede">
+      <div class="giro">
+        <span>{{marchio}} è un servizio di {{ragioneSociale}}, {{localita}} ({{cantone}})</span>
+        <nav aria-label="Informazioni legali">
+          <a href="condizioni.html">Condizioni d'uso</a>
+          <a href="privacy.html">Protezione dei dati</a>
+          <a href="note-legali.html">Note legali</a>
+        </nav>
+      </div>
+    </footer>
+
+    <script>
+      {
+        const app = '{{appUrl}}';
+        const modulo = document.getElementById('modulo-regalo');
+        const campo = document.getElementById('codice');
+        const errore = document.getElementById('errore-regalo');
+        // Accetta il codice anche scritto in minuscolo, senza trattini o con spazi: RG7K3QPX2D → RG-7K3Q-PX2D.
+        const normalizza = (v) => {
+          const s = v.toUpperCase().replace(/[^A-Z0-9]/g, '');
+          const r = s.startsWith('RG') ? s.slice(2) : s;
+          return r.length === 8 ? `RG-${r.slice(0, 4)}-${r.slice(4)}` : null;
+        };
+        const vai = (codice) => {
+          window.location.href = `${app}/?regalo=${encodeURIComponent(codice)}`;
+        };
+        const dalCollegamento = new URLSearchParams(window.location.search).get('codice');
+        if (dalCollegamento && normalizza(dalCollegamento)) vai(normalizza(dalCollegamento));
+        modulo.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const c = normalizza(campo.value);
+          errore.hidden = !!c;
+          if (c) vai(c);
+          else campo.focus();
+        });
+      }
+    </script>
+  </body>
+</html>
