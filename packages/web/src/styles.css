@@ -63,8 +63,12 @@ h3 {
 .marchio {
   font-weight: 700;
   letter-spacing: 4px;
-  color: #a9d3bf;
+  color: #f7f5ef;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
 }
+.marchio-segno { width: 28px; height: 28px; flex: none; }
 
 .testata .link {
   color: var(--chiaro);

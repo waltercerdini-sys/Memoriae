@@ -13,6 +13,7 @@ import { createPasskey, passkeysSupported, prfOnly, usePasskey } from './webauth
 import { DoveSalvarePasskey } from './passkeyGuida';
 import { leggiProvenienza } from './provenienza';
 import { codiceRegaloInSospeso } from './regalo';
+import { Marchio } from './Marchio';
 
 type Schermata =
   | { nome: 'caricamento' }
@@ -178,7 +179,7 @@ export function App() {
     <div className="pagina">
       <VisoreDocumento />
       <header className="testata">
-        <span className="marchio">MEMORIAE</span>
+        <Marchio />
         <PulsanteAiuto />
         {utente && s.nome !== 'benvenuto' && (
           <button className="link" onClick={esci} disabled={occupato}>

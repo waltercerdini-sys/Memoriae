@@ -1,4 +1,5 @@
 import { Regala } from './Regala';
+import { Marchio } from './Marchio';
 // Caratteri ospitati da noi: nessuna richiesta a Google quando si apre l'app.
 import '@fontsource/domine/400.css';
 import '@fontsource/domine/700.css';
@@ -23,7 +24,7 @@ createRoot(document.getElementById('root')!).render(
       // Regalo: pagina pubblica, anche per chi non ha una cassaforte.
       <div className="pagina">
         <header className="testata">
-          <span className="marchio">MEMORIAE</span>
+          <Marchio />
         </header>
         <main className="contenuto">
           <Regala />
@@ -33,7 +34,7 @@ createRoot(document.getElementById('root')!).render(
       // Carta MEMORIAE avvicinata a un telefono: pagina pubblica, senza accesso.
       <div className="pagina">
         <header className="testata">
-          <span className="marchio">MEMORIAE</span>
+          <Marchio />
           <PulsanteAiuto />
         </header>
         <main className="contenuto">

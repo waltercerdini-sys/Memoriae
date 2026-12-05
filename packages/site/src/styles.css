@@ -146,7 +146,11 @@ mark.da-completare {
   font-size: 1rem;
   color: var(--bosco);
   text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55em;
 }
+.marchio-segno { width: 1.75em; height: 1.75em; flex: none; }
 
 .menu {
   display: flex;
