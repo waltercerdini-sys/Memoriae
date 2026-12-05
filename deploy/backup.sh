@@ -11,3 +11,5 @@ sudo tar -czf "$DEST/file_$QUANDO.tar.gz" -C dati/app file 2>/dev/null || true
 find "$DEST" -name 'database_*.sql.gz' -mtime +14 -delete
 find "$DEST" -name 'file_*.tar.gz' -mtime +14 -delete
 echo "$(date '+%d.%m.%Y %H:%M') backup fatto: $(du -sh "$DEST" | cut -f1) in totale"
+# Copia cifrata fuori dal server (se configurata). Un errore qui non blocca il backup locale.
+bash /opt/memoriae/deploy/backup-esterno.sh invia || echo "$(date '+%d.%m.%Y %H:%M') ATTENZIONE: backup esterno non riuscito"

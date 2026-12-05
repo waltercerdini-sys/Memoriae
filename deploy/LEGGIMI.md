@@ -73,5 +73,11 @@ dice cosa (vedi sotto). **`WEBAUTHN_RP_ID` non va mai cambiato** dopo il lancio.
 | Leggere il registro dell'app | `cd /opt/memoriae/deploy && sudo docker compose logs --tail 100 app` |
 | Backup a mano | `bash /opt/memoriae/deploy/backup.sh` |
 
-I backup (database e file cifrati, ultimi 14 giorni) stanno in `deploy/dati/backup`. Sono sullo stesso server:
-il prossimo passo è copiarli ogni notte anche sull'object storage del Public Cloud.
+I backup (database e file cifrati, ultimi 14 giorni) stanno in `deploy/dati/backup`. Ogni notte vengono copiati anche
+sull'object storage del Public Cloud (contenitore `memoriae-backup`), cifrati con una frase conservata sulle due
+chiavette insieme alla chiave della custodia; lì restano 60 giorni.
+
+| Cosa | Comando |
+|---|---|
+| Configurare la copia esterna (una volta) | `bash /opt/memoriae/deploy/backup-esterno.sh configura` |
+| Controllare che la copia esterna si possa ripristinare | `bash /opt/memoriae/deploy/backup-esterno.sh prova` |
