@@ -64,7 +64,7 @@ function FormRegalo() {
         </button>
       </form>
       <p className="tenue">
-        Chi riceve il regalo apre il collegamento, crea la propria cassaforte con il telefono e il regalo si attiva da solo. Tu non vedi nulla del
+        Chi riceve il regalo apre il collegamento, crea la propria cassaforte con il telefono o il computer e il regalo si attiva automaticamente. Tu non vedi nulla del
         contenuto della sua cassaforte e non diventi sua persona di fiducia.
       </p>
     </section>
@@ -153,7 +153,7 @@ function OrdineRegali(p: { id: string; diProva: boolean }) {
       <h2>Come si usa</h2>
       <ol>
         <li>Scrivi il codice in un biglietto, oppure manda il collegamento per e-mail o WhatsApp.</li>
-        <li>Chi lo riceve va su app.memoriae.ch, crea la propria cassaforte con il telefono e scrive il codice (con il collegamento si attiva da solo).</li>
+        <li>Chi lo riceve va su app.memoriae.ch, crea la propria cassaforte con il telefono o il computer e scrive il codice (con il collegamento si attiva automaticamente).</li>
         <li>Da quel momento ha un anno di MEMORIAE, senza dare nessun dato di pagamento.</li>
       </ol>
     </section>

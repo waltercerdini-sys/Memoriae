@@ -319,7 +319,7 @@ function Benvenuto(p: { supportato: boolean; onCrea: () => void; onAccedi: () =>
       </p>
       {codiceRegaloInSospeso() && (
         <p className="riquadro evidenza">
-          <strong>Hai ricevuto MEMORIAE in regalo.</strong> Crea la tua cassaforte con il telefono: il regalo, un anno di MEMORIAE, si attiva da solo
+          <strong>Hai ricevuto MEMORIAE in regalo.</strong> Crea la tua cassaforte con il telefono o il computer: il regalo, un anno di MEMORIAE, si attiva automaticamente
           appena sei dentro. Se hai già una cassaforte, entra con «Ho già una cassaforte».
         </p>
       )}

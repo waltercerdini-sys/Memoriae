@@ -63,7 +63,7 @@ export async function markGiftOrderPaid(db: Database, mailer: Mailer, appOrigin:
       `Ogni codice vale un anno di MEMORIAE (piano Essenziale) per una persona:\n\n` +
       codici.map((c) => `  ${c}   →   ${appOrigin}/?regalo=${c}`).join('\n') +
       `\n\nCome si usa: chi riceve il regalo apre il collegamento (oppure va su ${appOrigin} e scrive il codice nella pagina «Il tuo piano»), ` +
-      `crea la propria cassaforte e il regalo si attiva da solo. Non serve nessun dato di pagamento.\n\n` +
+      `crea la propria cassaforte e il regalo si attiva automaticamente. Non serve nessun dato di pagamento.\n\n` +
       `Puoi stampare il codice in un biglietto o inoltrare il collegamento per e-mail. Ogni codice si usa una sola volta.\n\n` +
       `Per chi lo riceve c'è una guida semplice, passo per passo: ${guidaInizia(appOrigin)}`,
   });
