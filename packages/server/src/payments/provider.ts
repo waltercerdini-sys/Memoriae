@@ -98,7 +98,7 @@ export type PaymentEvent =
   | { id: string; kind: 'ignorato'; type: string };
 
 export interface PaymentProvider {
-  readonly name: 'prova' | 'stripe';
+  readonly name: 'prova' | 'stripe' | 'in-arrivo';
   createCheckout(req: CheckoutRequest): Promise<{ url: string }>;
   /** Pagamento unico per le carte NFC, con l'indirizzo di spedizione chiesto dal fornitore. */
   createCardCheckout(req: CardCheckoutRequest): Promise<{ url: string }>;
@@ -372,6 +372,39 @@ export class StripeProvider implements PaymentProvider {
 // ---------------------------------------------------------------------------
 // Prova (solo sviluppo): una pagina dell'app imita quella di TWINT, nessun denaro si muove.
 // ---------------------------------------------------------------------------
+
+/** Frase mostrata quando i pagamenti non sono ancora aperti. */
+export const PAGAMENTI_IN_ARRIVO = 'I pagamenti saranno disponibili a breve. Intanto MEMORIAE si usa gratis, con tutte le funzioni.';
+
+/**
+ * Produzione prima dell'attivazione del fornitore: nessun pagamento, né vero né finto.
+ * Le rotte controllano `name` e rispondono prima di creare ordini; qui si lancia solo per sicurezza.
+ */
+export class PagamentiInArrivo implements PaymentProvider {
+  readonly name = 'in-arrivo' as const;
+  private no(): never {
+    throw Object.assign(new Error(PAGAMENTI_IN_ARRIVO), { statusCode: 503 });
+  }
+  async createCheckout(): Promise<{ url: string }> {
+    return this.no();
+  }
+  async createCardCheckout(): Promise<{ url: string }> {
+    return this.no();
+  }
+  async createGiftCheckout(): Promise<{ url: string }> {
+    return this.no();
+  }
+  async createVitaCheckout(): Promise<{ url: string }> {
+    return this.no();
+  }
+  async cancelSubscription() {}
+  async createPortal(): Promise<{ url: string }> {
+    return this.no();
+  }
+  async parseWebhook(): Promise<PaymentEvent> {
+    return this.no();
+  }
+}
 
 export class TrialProvider implements PaymentProvider {
   readonly name = 'prova' as const;

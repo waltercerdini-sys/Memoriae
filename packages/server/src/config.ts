@@ -54,7 +54,8 @@ const ConfigSchema = z.object({
     .default('1')
     .transform((s) => s !== '0' && s.toLowerCase() !== 'false'),
   /** Pagamenti: «prova» (sviluppo, nessun denaro) oppure «stripe» (TWINT e carte). */
-  PAYMENTS_PROVIDER: z.enum(['prova', 'stripe']).default('prova'),
+  /** prova: pagamenti finti (anteprima) · in-arrivo: nessun pagamento, «disponibile a breve» · stripe: pagamenti veri. */
+  PAYMENTS_PROVIDER: z.enum(['prova', 'in-arrivo', 'stripe']).default('prova'),
   /** Invio vero delle e-mail (SMTP). In prova è facoltativo: senza, le e-mail restano nel terminale. */
   SMTP_HOST: z.string().optional(),
   SMTP_PORT: z.coerce.number().int().positive().default(465),
@@ -92,7 +93,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (c.NODE_ENV === 'production' && c.OPERATOR_EMAILS.length === 0) {
     throw new Error('Configurazione non valida: in produzione servono gli operatori (OPERATOR_EMAILS)');
   }
-  if (c.NODE_ENV === 'production' && c.PAYMENTS_PROVIDER !== 'stripe') {
+  if (c.NODE_ENV === 'production' && c.PAYMENTS_PROVIDER === 'prova') {
     throw new Error('Configurazione non valida: in produzione i pagamenti di prova non sono ammessi');
   }
   if (c.SMTP_HOST && !(c.SMTP_USER && c.SMTP_PASSWORD)) {

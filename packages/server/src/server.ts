@@ -8,7 +8,7 @@ import { seedProviders } from './db/seed-providers';
 import { startScheduler } from './jobs/scheduler';
 import { fetchPage } from './jobs/catalogo';
 import { DevMailer, FileMailer, SmtpMailer, type Mailer } from './mail/mailer';
-import { StripeProvider } from './payments/provider';
+import { PagamentiInArrivo, StripeProvider } from './payments/provider';
 import { LocalDiskBlobStore } from './storage/blobs';
 import { DevKeyCustody, loadDevMasterKey } from './storage/custody';
 
@@ -60,7 +60,9 @@ const app = buildApp({
           taxRateId: config.STRIPE_TAX_RATE,
           invoiceFooter: config.FATTURA_PIE,
         })
-      : undefined,
+      : config.PAYMENTS_PROVIDER === 'in-arrivo'
+        ? new PagamentiInArrivo()
+        : undefined,
   activation: {
     operatori: config.OPERATOR_EMAILS,
     chiaveDocumenti: createHash('sha256').update('memoriae-documenti-operatore:').update(masterKey).digest(),

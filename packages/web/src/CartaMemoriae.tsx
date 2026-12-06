@@ -279,9 +279,10 @@ export function CartaMemoriae(p: { onIndietro: () => void; esito?: string | null
           <span className="tenue">Nella pagina di pagamento potrai indicare l'indirizzo di chi la riceve.</span>
         </span>
       </label>
+      {stato?.pagamentiAttivi === false && <p className="riquadro evidenza">La Carta si potrà ordinare a breve, appena sono attivi i pagamenti con TWINT e carta.</p>}
       <button
         className="primario"
-        disabled={occupato}
+        disabled={occupato || stato?.pagamentiAttivi === false}
         onClick={() => {
           setOccupato(true);
           setErrore(null);
@@ -296,7 +297,7 @@ export function CartaMemoriae(p: { onIndietro: () => void; esito?: string | null
             });
         }}
       >
-        {occupato ? 'Un momento…' : 'Ordina e paga'}
+        {stato?.pagamentiAttivi === false ? 'Disponibile a breve' : occupato ? 'Un momento…' : 'Ordina e paga'}
       </button>
       <p className="tenue">Spedizione in Svizzera e Liechtenstein. CHF {stato?.prezzo ?? 29}.– a carta, IVA e spedizione comprese.</p>
       {stato?.spedizioneDa && (

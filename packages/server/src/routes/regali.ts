@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { Database } from '../db/client';
 import { auditLog, giftCodes, giftOrders } from '../db/schema';
 import type { Mailer } from '../mail/mailer';
-import type { PaymentProvider } from '../payments/provider';
+import { PAGAMENTI_IN_ARRIVO, type PaymentProvider } from '../payments/provider';
 import { markGiftOrderPaid, PREZZO_REGALO_CHF, riscattaCodice } from '../payments/regali';
 import { requireUser } from './auth';
 
@@ -20,9 +20,10 @@ export async function regaliRoutes(app: FastifyInstance, opts: { db: Database; m
   const { db, mailer, payments, appOrigin } = opts;
   const auth = requireUser(db);
 
-  app.get('/v1/regali/prezzo', async () => ({ chf: PREZZO_REGALO_CHF, pagamentoDiProva: payments.name === 'prova' }));
+  app.get('/v1/regali/prezzo', async () => ({ chf: PREZZO_REGALO_CHF, pagamentoDiProva: payments.name === 'prova', pagamentiAttivi: payments.name !== 'in-arrivo' }));
 
   app.post('/v1/regali/ordina', async (req, reply) => {
+    if (payments.name === 'in-arrivo') return reply.code(503).send({ errore: PAGAMENTI_IN_ARRIVO });
     const b = Ordine.safeParse(req.body);
     if (!b.success) return reply.code(400).send({ errore: 'Controlla nome, e-mail e numero di regali (da 1 a 50)' });
     const [o] = await db

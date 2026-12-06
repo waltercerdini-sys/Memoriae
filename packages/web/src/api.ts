@@ -94,6 +94,8 @@ export interface StatoCarte {
   /** Carte in prenotazione: da quando partono le spedizioni. */
   spedizioneDa?: string | null;
   pagamentoDiProva: boolean;
+  /** Falso finché i pagamenti non sono aperti: i pulsanti dicono «Disponibile a breve». */
+  pagamentiAttivi?: boolean;
   carte: { id: string; finale: string; stato: 'spedita' | 'attiva' | 'disattivata'; attivataIl: string | null; creataIl: string }[];
   ordini: { id: string; quantita: number; chf: number; stato: 'in-attesa' | 'pagato' | 'spedito'; regalo: boolean; spedizione: string | null; spedito: string | null; tracking: string | null; creatoIl: string }[];
 }
@@ -429,10 +431,10 @@ export const api = {
   impostaControllo: (intervalloGiorni: number, inPausa: boolean) => call<{ ok: true }>('PUT', '/v1/cassaforte/controllo', { intervalloGiorni, inPausa }),
   sonoQui: () => call<{ ok: true }>('POST', '/v1/cassaforte/sono-qui'),
   sonoQuiDaEmail: (token: string) => call<{ ok: true }>('POST', `/v1/sono-qui/${token}`),
-  piani: () => call<{ piani: OffertaPiano[]; vita: OffertaVita; pagamentoDiProva: boolean }>('GET', '/v1/piani'),
+  piani: () => call<{ piani: OffertaPiano[]; vita: OffertaVita; pagamentoDiProva: boolean; pagamentiAttivi?: boolean }>('GET', '/v1/piani'),
   pagaVita: () => call<{ url: string }>('POST', '/v1/abbonamento/vita'),
   abbonamento: () => call<StatoPiano>('GET', '/v1/abbonamento'),
-  prezzoRegalo: () => call<{ chf: number; pagamentoDiProva: boolean }>('GET', '/v1/regali/prezzo'),
+  prezzoRegalo: () => call<{ chf: number; pagamentoDiProva: boolean; pagamentiAttivi?: boolean }>('GET', '/v1/regali/prezzo'),
   ordinaRegali: (b: { nome: string; email: string; quantita: number }) => call<{ url: string }>('POST', '/v1/regali/ordina', b),
   ordineRegali: (id: string) =>
     call<{ quantita: number; chf: number; pagato: boolean; email: string; codici: { codice: string; usato: boolean; collegamento: string }[] }>('GET', `/v1/regali/${id}`),

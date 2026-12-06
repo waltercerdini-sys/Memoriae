@@ -14,13 +14,17 @@ export function Regala() {
 
 function FormRegalo() {
   const [prezzo, setPrezzo] = useState(59);
+  const [aperti, setAperti] = useState(true);
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
   const [quantita, setQuantita] = useState(1);
   const [occupato, setOccupato] = useState(false);
   const [errore, setErrore] = useState<string | null>(null);
   useEffect(() => {
-    api.prezzoRegalo().then((p) => setPrezzo(p.chf)).catch(() => {});
+    api.prezzoRegalo().then((p) => {
+      setPrezzo(p.chf);
+      setAperti(p.pagamentiAttivi !== false);
+    }).catch(() => {});
   }, []);
   return (
     <section className="passo">
@@ -58,9 +62,14 @@ function FormRegalo() {
           <strong>Totale: CHF {quantita * prezzo}, IVA inclusa</strong> ({quantita === 1 ? 'un anno' : `${quantita} anni, uno per persona`}, piano Essenziale). Si paga una volta,
           con TWINT o con carta; nessun rinnovo automatico.
         </p>
+        {!aperti && (
+          <p className="avviso">
+            I regali si possono comprare a breve, appena sono attivi i pagamenti con TWINT e carta. Per un ordine da uno studio scrivi a info@memoriae.ch.
+          </p>
+        )}
         {errore && <p className="avviso">{errore}</p>}
-        <button className="primario" type="submit" disabled={occupato}>
-          {occupato ? 'Un momento…' : 'Continua con il pagamento'}
+        <button className="primario" type="submit" disabled={occupato || !aperti}>
+          {!aperti ? 'Disponibile a breve' : occupato ? 'Un momento…' : 'Continua con il pagamento'}
         </button>
       </form>
       <p className="tenue">

@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { Database } from '../db/client';
 import { auditLog, cardOrders, persons, subscriptions, trialCheckouts, users, vaults } from '../db/schema';
 import type { Mailer } from '../mail/mailer';
-import { PIANO_VITA, PLANS, type PaymentProvider, type PianoSalvato } from '../payments/provider';
+import { PAGAMENTI_IN_ARRIVO, PIANO_VITA, PLANS, type PaymentProvider, type PianoSalvato } from '../payments/provider';
 import { applyPaymentEvent, ensureSubscription, planStatus } from '../payments/subscriptions';
 import { requireUser } from './auth';
 import { isFiduciary } from './persons';
@@ -23,11 +23,13 @@ export async function billingRoutes(app: FastifyInstance, opts: { db: Database; 
     vita: { nome: PIANO_VITA.nome, chf: PIANO_VITA.chf, descrizione: PIANO_VITA.descrizione },
     ivaInclusa: true,
     pagamentoDiProva: payments.name === 'prova',
+    pagamentiAttivi: payments.name !== 'in-arrivo',
   }));
 
   app.get('/v1/abbonamento', { preHandler: auth }, async (req) => planStatus(db, req.user!));
 
   app.post('/v1/abbonamento/checkout', { preHandler: auth }, async (req, reply) => {
+    if (payments.name === 'in-arrivo') return reply.code(503).send({ errore: PAGAMENTI_IN_ARRIVO });
     const body = PlanBody.safeParse(req.body);
     if (!body.success) return reply.code(400).send({ errore: 'Piano non valido' });
     const st = await planStatus(db, req.user!);
@@ -51,6 +53,7 @@ export async function billingRoutes(app: FastifyInstance, opts: { db: Database; 
 
   /** MEMORIAE a vita: un solo pagamento. Si può scegliere in prova, con un piano annuale attivo o dopo la scadenza. */
   app.post('/v1/abbonamento/vita', { preHandler: auth }, async (req, reply) => {
+    if (payments.name === 'in-arrivo') return reply.code(503).send({ errore: PAGAMENTI_IN_ARRIVO });
     const st = await planStatus(db, req.user!);
     if (st.aVita) return reply.code(409).send({ errore: 'MEMORIAE è già tua a vita.' });
     const s = await ensureSubscription(db, req.user!.id);

@@ -101,6 +101,10 @@ describe('configurazione', () => {
     expect(() => loadConfig({ DATABASE_URL: 'postgres://x', NODE_ENV: 'production', ...STRIPE })).toThrow(/operatori/);
     expect(() => loadConfig({ DATABASE_URL: 'postgres://x', NODE_ENV: 'production', OPERATOR_EMAILS: 'op@memoriae.ch' })).toThrow(/pagamenti di prova/);
     expect(() => loadConfig({ DATABASE_URL: 'postgres://x', PAYMENTS_PROVIDER: 'stripe' })).toThrow(/STRIPE_SECRET_KEY/);
+    // Prima dell'attivazione di Stripe: produzione senza pagamenti («disponibile a breve»).
+    expect(
+      loadConfig({ DATABASE_URL: 'postgres://x', NODE_ENV: 'production', OPERATOR_EMAILS: 'op@memoriae.ch', PAYMENTS_PROVIDER: 'in-arrivo', SMTP_HOST: 'smtp', SMTP_USER: 'u', SMTP_PASSWORD: 'p' }).PAYMENTS_PROVIDER,
+    ).toBe('in-arrivo');
     expect(() => loadConfig({ DATABASE_URL: 'postgres://x', NODE_ENV: 'production', OPERATOR_EMAILS: 'op@memoriae.ch', ATTESA_PROVA_SECONDI: '60', ...STRIPE })).toThrow(/attesa/);
     expect(() => loadConfig({ DATABASE_URL: 'postgres://x', NODE_ENV: 'production', COOKIE_SECURE: 'false' })).toThrow(/HTTPS/);
     expect(() => loadConfig({ DATABASE_URL: 'postgres://x', NODE_ENV: 'production', OPERATOR_EMAILS: 'op@memoriae.ch', ...STRIPE, SMTP_HOST: '' })).toThrow(/invio e-mail/);

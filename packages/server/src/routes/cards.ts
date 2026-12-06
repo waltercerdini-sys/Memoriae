@@ -7,7 +7,7 @@ import { chiaveFileLotto, chiaviCarta, decifraPicc, formattaCodiceQr, macValido,
 import type { Database } from '../db/client';
 import { auditLog, cardBatches, cardOrders, cards, cardTaps, persons, users, vaults } from '../db/schema';
 import type { Mailer } from '../mail/mailer';
-import { PREZZO_CARTA_CHF, type IndirizzoSpedizione, type PaymentProvider } from '../payments/provider';
+import { PAGAMENTI_IN_ARRIVO, PREZZO_CARTA_CHF, type IndirizzoSpedizione, type PaymentProvider } from '../payments/provider';
 import { applyPaymentEvent, protezioneAttiva } from '../payments/subscriptions';
 import { requireUser } from './auth';
 import { markCardOrderPaid, spedizioneCarte } from '../cards/orders';
@@ -46,7 +46,7 @@ export async function cardRoutes(
 
   app.get('/v1/carte', { preHandler: auth }, async (req) => {
     const v = await ownVault(req.user!.id);
-    if (!v) return { prezzo: PREZZO_CARTA_CHF, spedizioneDa: spedizioneCarte.da, carte: [], ordini: [], pagamentoDiProva: payments.name === 'prova' };
+    if (!v) return { prezzo: PREZZO_CARTA_CHF, spedizioneDa: spedizioneCarte.da, carte: [], ordini: [], pagamentoDiProva: payments.name === 'prova', pagamentiAttivi: payments.name !== 'in-arrivo' };
     const c = await db.select().from(cards).where(eq(cards.vaultId, v.id)).orderBy(desc(cards.createdAt));
     const o = await db
       .select()
@@ -57,6 +57,7 @@ export async function cardRoutes(
       prezzo: PREZZO_CARTA_CHF,
       spedizioneDa: spedizioneCarte.da,
       pagamentoDiProva: payments.name === 'prova',
+      pagamentiAttivi: payments.name !== 'in-arrivo',
       carte: c.map((x) => ({ id: x.id, finale: (x.uid ?? '').slice(-4), stato: x.status, attivataIl: x.activatedAt, creataIl: x.createdAt })),
       ordini: o
         .filter((x) => x.status !== 'in-attesa' || Date.now() - x.createdAt.getTime() < 24 * 3600 * 1000)
@@ -75,6 +76,7 @@ export async function cardRoutes(
   });
 
   app.post('/v1/carte/ordina', { preHandler: auth }, async (req, reply) => {
+    if (payments.name === 'in-arrivo') return reply.code(503).send({ errore: PAGAMENTI_IN_ARRIVO });
     const body = z.object({ quantita: z.number().int().min(1).max(5), regalo: z.boolean().default(false) }).safeParse(req.body);
     if (!body.success) return reply.code(400).send({ errore: 'Da 1 a 5 carte per ordine' });
     const v = await ownVault(req.user!.id);

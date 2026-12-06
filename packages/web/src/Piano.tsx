@@ -195,6 +195,7 @@ export function Piano({ onIndietro }: { onIndietro: () => void }) {
   const [offerte, setOfferte] = useState<OffertaPiano[]>([]);
   const [vita, setVita] = useState<OffertaVita | null>(null);
   const [prova, setProva] = useState(false);
+  const [aperti, setAperti] = useState(true);
   const [email, setEmail] = useState('');
   const [errore, setErrore] = useState<string | null>(null);
   const [esito, setEsito] = useState<string | null>(null);
@@ -206,6 +207,7 @@ export function Piano({ onIndietro }: { onIndietro: () => void }) {
     setOfferte(p.piani);
     setVita(p.vita);
     setProva(p.pagamentoDiProva);
+    setAperti(p.pagamentiAttivi !== false);
   };
   useEffect(() => {
     carica().catch((e) => setErrore(e.message));
@@ -241,8 +243,8 @@ export function Piano({ onIndietro }: { onIndietro: () => void }) {
         IVA inclusa · nessun rinnovo · la cassaforte resta attiva finché vivi e, dopo, finché le tue persone di fiducia hanno ricevuto tutto.
         {attivo && ' Il tuo abbonamento annuale si chiude, senza altri addebiti.'}
       </p>
-      <button className={attivo ? 'secondario' : 'primario'} disabled={occupato} onClick={() => esegui(async () => vaiA((await api.pagaVita()).url))}>
-        {attivo ? 'Passa a MEMORIAE a vita' : 'Paga una volta con TWINT o carta'}
+      <button className={attivo ? 'secondario' : 'primario'} disabled={occupato || !aperti} onClick={() => esegui(async () => vaiA((await api.pagaVita()).url))}>
+        {!aperti ? 'Disponibile a breve' : attivo ? 'Passa a MEMORIAE a vita' : 'Paga una volta con TWINT o carta'}
       </button>
     </div>
   );
@@ -270,7 +272,8 @@ export function Piano({ onIndietro }: { onIndietro: () => void }) {
       {!attivo && !st.copertoDa && (
         <h2 className="titolo-piani">{st.stato === 'prova' ? 'Quando vuoi, attiva MEMORIAE' : 'Scegli un piano per continuare'}</h2>
       )}
-      {!attivo && !st.copertoDa && st.stato === 'prova' && (
+      {!aperti && !attivo && !st.copertoDa && <p className="riquadro evidenza">I pagamenti con TWINT e carta saranno disponibili a breve. Intanto usi MEMORIAE gratis, con tutte le funzioni.</p>}
+      {aperti && !attivo && !st.copertoDa && st.stato === 'prova' && (
         <p className="riquadro evidenza">
           <strong>Paghi oggi, i giorni di prova restano tuoi:</strong> l'anno pagato parte il {data(st.provaFinoAl)}, quando finisce la prova.
         </p>
@@ -286,8 +289,8 @@ export function Piano({ onIndietro }: { onIndietro: () => void }) {
             </h2>
             <p>{o.descrizione}.</p>
             <p className="tenue">IVA inclusa · si rinnova ogni anno, disdici quando vuoi.</p>
-            <button className="primario" disabled={occupato} onClick={() => esegui(async () => vaiA((await api.paga(o.id)).url))}>
-              Paga con TWINT o carta
+            <button className="primario" disabled={occupato || !aperti} onClick={() => esegui(async () => vaiA((await api.paga(o.id)).url))}>
+              {aperti ? 'Paga con TWINT o carta' : 'Disponibile a breve'}
             </button>
           </div>
         ))}

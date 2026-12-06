@@ -54,7 +54,8 @@ tail -n 60 /opt/memoriae/deploy/dati/app/posta.log
 
 1. `CADDYFILE=Caddyfile` (niente più nome e password)
 2. `NODE_ENV=production` e togliere `ATTESA_PROVA_SECONDI`
-3. `PAYMENTS_PROVIDER=stripe` con `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ESSENZIALE`, `STRIPE_PRICE_FAMIGLIA`
+3. Finché Stripe non è attivo: `PAYMENTS_PROVIDER=in-arrivo` (l'app funziona, i pulsanti di pagamento dicono «Disponibile a breve»).
+   Poi `PAYMENTS_PROVIDER=stripe` con `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ESSENZIALE`, `STRIPE_PRICE_FAMIGLIA`
    e `STRIPE_TAX_RATE` (l'aliquota «IVA 8,1%, inclusa nel prezzo», `txr_…`). Avvisi Stripe su `https://app.memoriae.ch/v1/pagamenti/avvisi`.
    Facoltativo `FATTURA_PIE` (piè di pagina delle fatture; di base ragione sociale e numero IVA di Valmara14).
 4. `SMTP_HOST=mail.infomaniak.com`, `SMTP_PORT=465`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM=MEMORIAE <info@memoriae.ch>`
