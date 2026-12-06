@@ -82,6 +82,7 @@ const stopJobs = startScheduler(
     mailer,
     appOrigin: config.APP_ORIGIN,
     pulizia: { blobs, custody },
+    operatori: config.OPERATOR_EMAILS,
     // Una volta alla settimana si ricontrollano le pagine ufficiali del catalogo.
     ...(config.CATALOGO_CONTROLLO ? { catalogo: { fetchPage, operatori: config.OPERATOR_EMAILS } } : {}),
   },

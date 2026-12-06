@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { OperatoreCarte } from './CartaMemoriae';
-import { api, type SchedaDaRicontrollare, type CasoOperatore } from './api';
+import { api, type Andamento as DatiAndamento, type ClienteAndamento, type SchedaDaRicontrollare, type CasoOperatore } from './api';
 import { salvaBytes } from './apertura';
 
 const data = (s: string) => new Date(s).toLocaleString('it-CH', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -44,6 +44,7 @@ export function Operatore({ prova }: { prova: boolean }) {
         </p>
       )}
       {errore && <p className="avviso">{errore}</p>}
+      <Andamento />
       <h2>Da verificare ({aperti.length})</h2>
       {aperti.length === 0 && <p className="tenue">Nessuna richiesta in sospeso.</p>}
       {aperti.map((c) => (
@@ -110,6 +111,141 @@ export function Operatore({ prova }: { prova: boolean }) {
             ))}
           </ul>
         </>
+      )}
+    </div>
+  );
+}
+
+const STATO_CLIENTE: Record<ClienteAndamento['stato'], string> = {
+  prova: 'In prova',
+  attivo: 'Attivo',
+  'a-vita': 'A vita',
+  'in-ritardo': 'Pagamento in ritardo',
+  'famiglia-coperto': 'Coperto da Famiglia',
+  grazia: 'Scaduto, in grazia',
+  scaduto: 'Scaduto',
+};
+const PIANO: Record<string, string> = { essenziale: 'Essenziale', famiglia: 'Famiglia', vita: 'A vita' };
+const breve = (s: string | null) => (s ? new Date(s).toLocaleDateString('it-CH', { day: 'numeric', month: 'short' }) : '');
+const chf = (n: number) => `CHF ${n.toLocaleString('de-CH')}`;
+
+/** Andamento commerciale: iscritti, piani, prove in scadenza, rinnovi. Lo stesso riepilogo arriva ogni mattina per e-mail. */
+function Andamento() {
+  const [a, setA] = useState<DatiAndamento | null>(null);
+  const [errore, setErrore] = useState<string | null>(null);
+  const carica = useCallback(() => {
+    setErrore(null);
+    api.andamento().then(setA).catch((e: Error) => setErrore(e.message));
+  }, []);
+  useEffect(carica, [carica]);
+  if (errore) return <p className="avviso">Andamento non disponibile: {errore}</p>;
+  if (!a) return <p className="tenue">Carico l'andamento…</p>;
+  const p = a.piani;
+  const paganti = p.essenziale + p.famiglia + p.vita;
+  return (
+    <section className="andamento">
+      <div className="andamento-testa">
+        <h2>Andamento</h2>
+        <button className="secondario" onClick={carica}>
+          Aggiorna
+        </button>
+      </div>
+      <div className="cifre">
+        <Cifra n={a.iscritti.oggi} etichetta="iscritti oggi" />
+        <Cifra n={a.iscritti.settimana} etichetta="in 7 giorni" />
+        <Cifra n={a.iscritti.totale} etichetta="in tutto" nota={a.iscritti.comeFiducia ? `${a.iscritti.comeFiducia} come persona di fiducia` : undefined} />
+        <Cifra n={p.prova} etichetta="in prova" />
+        <Cifra n={paganti} etichetta="paganti" nota={`${p.essenziale} Essenziale · ${p.famiglia} Famiglia · ${p.vita} a vita`} />
+        <Cifra n={chf(a.valore.ricorrenteAnnuoChf)} etichetta="rinnovi annui" nota={a.valore.vitaChf ? `+ ${chf(a.valore.vitaChf)} piani a vita` : undefined} />
+      </div>
+      {(p.inRitardo > 0 || p.grazia > 0 || p.disdetti > 0 || a.carte.daSpedire > 0 || a.aperture.daVerificare > 0) && (
+        <p className="avviso">
+          {[
+            p.inRitardo && `${p.inRitardo} con pagamento in ritardo`,
+            p.disdetti && `${p.disdetti} hanno disattivato il rinnovo`,
+            p.grazia && `${p.grazia} scaduti nei 90 giorni di grazia`,
+            a.carte.daSpedire && (a.carte.carteDaSpedire === 1 ? '1 Carta da spedire' : `${a.carte.carteDaSpedire} Carte da spedire`),
+            a.aperture.daVerificare && `${a.aperture.daVerificare} richieste di apertura da verificare`,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
+      )}
+      <Clienti
+        titolo={`Prove che finiscono entro 7 giorni (${a.proveInScadenza.length})`}
+        spiegazione="Persone da contattare: chi ha già riempito la cassaforte è il più propenso a scegliere un piano."
+        vuoto="Nessuna prova in scadenza questa settimana."
+        righe={a.proveInScadenza}
+        colonnaData="Fine prova"
+      />
+      {a.rinnovi.length > 0 && <Clienti titolo={`Rinnovi entro 30 giorni (${a.rinnovi.length})`} righe={a.rinnovi} colonnaData="Rinnovo" />}
+      {a.inGrazia.length > 0 && (
+        <Clienti
+          titolo={`Scaduti da ricontattare (${a.inGrazia.length})`}
+          spiegazione="Possono ancora leggere la cassaforte e rinnovare: dopo 90 giorni non si possono più chiedere aperture."
+          righe={a.inGrazia}
+          colonnaData="Scaduto il"
+        />
+      )}
+      <Clienti titolo="Ultimi iscritti" righe={a.ultimiIscritti} colonnaData="Iscritto il" dataIscrizione />
+      <p className="tenue">
+        Regali: {a.regali.codiciVenduti} venduti ({chf(a.regali.incassoChf)}), {a.regali.codiciAttivati} attivati. Ogni mattina alle 8 ricevi questo
+        riepilogo per e-mail.
+      </p>
+    </section>
+  );
+}
+
+function Cifra({ n, etichetta, nota }: { n: number | string; etichetta: string; nota?: string }) {
+  return (
+    <div className="cifra">
+      <strong>{n}</strong>
+      <span>{etichetta}</span>
+      {nota && <small>{nota}</small>}
+    </div>
+  );
+}
+
+function Clienti(props: { titolo: string; spiegazione?: string; vuoto?: string; righe: ClienteAndamento[]; colonnaData: string; dataIscrizione?: boolean }) {
+  return (
+    <div className="riquadro">
+      <h3>{props.titolo}</h3>
+      {props.spiegazione && <p className="tenue">{props.spiegazione}</p>}
+      {props.righe.length === 0 ? (
+        <p className="tenue">{props.vuoto ?? 'Nessuno.'}</p>
+      ) : (
+        <div className="tabella-scorre">
+          <table className="tabella">
+            <thead>
+              <tr>
+                <th>Nome</th>
+                <th>{props.colonnaData}</th>
+                <th>Stato</th>
+                <th>Cassaforte</th>
+                <th>Da</th>
+              </tr>
+            </thead>
+            <tbody>
+              {props.righe.map((c) => (
+                <tr key={c.email}>
+                  <td>
+                    {c.nome}
+                    <br />
+                    <a href={`mailto:${c.email}`}>{c.email}</a>
+                  </td>
+                  <td>{breve(props.dataIscrizione ? c.iscrittoIl : c.data)}</td>
+                  <td>
+                    {STATO_CLIENTE[c.stato]}
+                    {c.piano && c.stato !== 'prova' && c.stato !== 'a-vita' ? ` · ${PIANO[c.piano] ?? c.piano}` : ''}
+                    {c.disdetto ? ' · non rinnova' : ''}
+                  </td>
+                  <td>{c.voci || c.persone ? `${c.voci} voci · ${c.persone} pers.` : 'vuota'}</td>
+                  <td>{c.da ?? ''}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );

@@ -289,10 +289,38 @@ export interface OffertaVita {
   descrizione: string;
 }
 
+export interface ClienteAndamento {
+  nome: string;
+  email: string;
+  iscrittoIl: string;
+  da: string | null;
+  stato: 'prova' | 'attivo' | 'a-vita' | 'in-ritardo' | 'famiglia-coperto' | 'grazia' | 'scaduto';
+  piano: string | null;
+  data: string | null;
+  voci: number;
+  persone: number;
+  disdetto: boolean;
+}
+
+export interface Andamento {
+  generatoIl: string;
+  iscritti: { oggi: number; settimana: number; mese: number; totale: number; comeFiducia: number };
+  piani: { prova: number; essenziale: number; famiglia: number; vita: number; inRitardo: number; grazia: number; scaduti: number; disdetti: number };
+  valore: { ricorrenteAnnuoChf: number; vitaChf: number };
+  proveInScadenza: ClienteAndamento[];
+  rinnovi: ClienteAndamento[];
+  inGrazia: ClienteAndamento[];
+  ultimiIscritti: ClienteAndamento[];
+  regali: { ordiniPagati: number; codiciVenduti: number; codiciAttivati: number; incassoChf: number };
+  carte: { daSpedire: number; carteDaSpedire: number };
+  aperture: { daVerificare: number };
+}
+
 export const api = {
   io: () => call<{ utente: Utente; haCassaforte: boolean }>('GET', '/v1/io'),
   registrazioneOpzioni: (nome: string, email: string, provenienza?: string) =>
     call<{ challengeId: string; opzioni: PublicKeyCredentialCreationOptionsJSONLike }>('POST', '/v1/registrazione/opzioni', { nome, email, provenienza }),
+  andamento: () => call<Andamento>('GET', '/v1/operatore/andamento'),
   provenienze: () => call<{ provenienze: { da: string; iscritti: number; ultimo: string }[] }>('GET', '/v1/operatore/provenienze'),
   registrazioneVerifica: (challengeId: string, risposta: unknown) =>
     call<{ utente: Utente; credentialId: string; haCassaforte: boolean }>('POST', '/v1/registrazione/verifica', { challengeId, risposta }),

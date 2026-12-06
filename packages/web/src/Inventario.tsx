@@ -65,7 +65,7 @@ export function Inventario({
   const [stato, setStato] = useState<StatoRilascio | null>(null);
   // Dal collegamento «rinnova» nell'e-mail alle persone di fiducia si apre subito «Per gli altri».
   const [scheda, setScheda] = useState<'voci' | 'ricordi' | 'persone' | 'controllo' | 'altri' | 'operatore'>(() =>
-    new URLSearchParams(window.location.search).has('rinnova') ? 'altri' : 'voci',
+    new URLSearchParams(window.location.search).has('rinnova') ? 'altri' : new URLSearchParams(window.location.search).has('operatore') ? 'operatore' : 'voci',
   );
   const [vista, setVista] = useState<{ tipo: 'elenco' } | { tipo: 'nuova' } | { tipo: 'dettaglio'; id: string } | { tipo: 'piano' } | { tipo: 'trova' } | { tipo: 'lettera' } | { tipo: 'anteprima'; id: string | null } | { tipo: 'fascicolo' } | { tipo: 'ricordi' } | { tipo: 'carta' }>({ tipo: 'elenco' });
 

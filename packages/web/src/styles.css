@@ -1106,3 +1106,18 @@ label.carica-file:focus-within {
 .tabella { width: 100%; border-collapse: collapse; }
 .tabella th, .tabella td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--sfondo2); }
 .tabella th { font-weight: 700; }
+
+/* Operatore: andamento commerciale */
+.andamento { display: flex; flex-direction: column; gap: 14px; margin-bottom: 28px; }
+.andamento-testa { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.andamento-testa h2 { margin: 0; }
+.cifre { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.cifra { background: var(--sfondo2); border-radius: var(--raggio); padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cifra strong { font-size: 1.6rem; line-height: 1.1; color: var(--scuro); }
+.cifra span { color: var(--tenue); }
+.cifra small { color: var(--tenue); font-size: 0.8rem; }
+.tabella-scorre { overflow-x: auto; }
+.tabella-scorre .tabella td { vertical-align: top; }
+.tabella-scorre .tabella td:not(:first-child), .tabella-scorre .tabella th { white-space: nowrap; }
+.tabella-scorre .tabella td:first-child { min-width: 13rem; }
+.tabella-scorre .tabella td:first-child a { font-size: 0.85rem; overflow-wrap: anywhere; }

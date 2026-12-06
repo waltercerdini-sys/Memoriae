@@ -1,3 +1,4 @@
+import { andamento } from '../payments/andamento';
 import { open, seal, type Envelope } from '@memoriae/crypto';
 import { and, asc, count, desc, eq, inArray, isNotNull, max } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -374,6 +375,9 @@ export async function activationRoutes(
       .orderBy(desc(count()));
     return { provenienze: rows.map((r) => ({ da: r.da, iscritti: Number(r.n), ultimo: r.ultimo })) };
   });
+
+  /** Andamento commerciale: iscritti, piani, prove in scadenza, rinnovi, regali, carte. */
+  app.get('/v1/operatore/andamento', { preHandler: requireOperator }, async () => andamento(db));
 
   /** Catalogo: schede la cui pagina ufficiale è cambiata o non risponde. */
   app.get('/v1/operatore/catalogo', { preHandler: requireOperator }, async () => {
