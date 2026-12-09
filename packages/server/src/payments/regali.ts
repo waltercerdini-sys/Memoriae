@@ -96,8 +96,8 @@ export async function riscattaCodice(db: Database, userId: string, testo: string
     if (s.providerSubscriptionId && s.status === 'attivo' && !s.cancelAtPeriodEnd && s.paidUntil && s.paidUntil > now) {
       return { ok: false as const, errore: 'Hai già un abbonamento che si rinnova da solo: il codice puoi regalarlo a un\'altra persona.' };
     }
-    // L'anno parte dalla fine di ciò che c'è già: prova ancora in corso o periodo già pagato.
-    const base = Math.max(now.getTime(), s.paidUntil?.getTime() ?? 0, s.status === 'prova' && !s.paidUntil ? s.trialEndsAt.getTime() : 0);
+    // Chi riceve un regalo non fa la prova: l'anno parte da oggi (o dalla fine di un periodo già pagato).
+    const base = Math.max(now.getTime(), s.paidUntil?.getTime() ?? 0);
     const fino = new Date(base);
     fino.setFullYear(fino.getFullYear() + 1);
     const preso = await tx

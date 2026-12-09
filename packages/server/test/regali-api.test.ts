@@ -59,15 +59,14 @@ describe('MEMORIAE in regalo', () => {
     expect(mail.text).toContain('/?regalo=');
   });
 
-  it('chi riceve il regalo lo attiva: un anno dopo la fine della prova, una sola volta', async () => {
+  it('chi riceve il regalo lo attiva: un anno da oggi, senza prova, una sola volta', async () => {
     const [c] = (await compra(1)).codici;
     const u = await utente('Gina Regalata', 'gina.r@example.ch');
-    const prova = (await req(u, 'GET', '/v1/abbonamento')).json();
     const r = await req(u, 'POST', '/v1/regalo/riscatta', { codice: c!.codice.toLowerCase() });
     expect(r.statusCode).toBe(200);
     const st = (await req(u, 'GET', '/v1/abbonamento')).json();
     expect(st).toMatchObject({ stato: 'attivo', piano: 'essenziale', puoScrivere: true });
-    const atteso = new Date(prova.provaFinoAl);
+    const atteso = new Date();
     atteso.setFullYear(atteso.getFullYear() + 1);
     expect(Math.abs(new Date(st.validoFinoAl).getTime() - atteso.getTime())).toBeLessThan(5000);
     const altro = await utente('Ugo Secondo', 'ugo.r@example.ch');
