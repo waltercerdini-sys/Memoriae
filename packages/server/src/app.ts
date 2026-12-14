@@ -100,7 +100,7 @@ export function buildApp({ db, passkeys, blobs, mailer, custody, appOrigin, cook
   app.register(ricordiRoutes, { db });
   const pagamenti = payments ?? new TrialProvider(trialCheckoutFactory(db), appOrigin);
   app.register(billingRoutes, { db, mailer, appOrigin, payments: pagamenti });
-  app.register(regaliRoutes, { db, mailer, appOrigin, payments: pagamenti });
+  app.register(regaliRoutes, { db, mailer, appOrigin, payments: pagamenti, operatori: activation?.operatori ?? [] });
   origineRegali.app = appOrigin;
   app.register(cardRoutes, {
     db,

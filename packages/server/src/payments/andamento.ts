@@ -1,4 +1,4 @@
-import { and, count, eq, inArray, isNotNull, sql } from 'drizzle-orm';
+import { and, count, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import type { Database } from '../db/client';
 import { activationCases, auditLog, cardOrders, giftCodes, giftOrders, items, persons, subscriptions, users, vaults } from '../db/schema';
 import type { Mailer } from '../mail/mailer';
@@ -40,7 +40,7 @@ export interface Andamento {
   /** Scaduti da ricontattare: sono nei 90 giorni di grazia. */
   inGrazia: Cliente[];
   ultimiIscritti: Cliente[];
-  regali: { ordiniPagati: number; codiciVenduti: number; codiciAttivati: number; incassoChf: number };
+  regali: { ordiniPagati: number; codiciVenduti: number; codiciAttivati: number; incassoChf: number; daIncassareChf: number };
   carte: { daSpedire: number; carteDaSpedire: number };
   aperture: { daVerificare: number };
 }
@@ -130,7 +130,11 @@ export async function andamento(db: Database, now = new Date()): Promise<Andamen
   const [reg] = await db
     .select({ ordini: count(), codici: sql<number>`coalesce(sum(${giftOrders.quantity}), 0)`, chf: sql<number>`coalesce(sum(${giftOrders.amountChf}), 0)` })
     .from(giftOrders)
-    .where(isNotNull(giftOrders.paidAt));
+    .where(and(isNotNull(giftOrders.paidAt), or(eq(giftOrders.viaFattura, false), isNotNull(giftOrders.fatturaPagataAt))));
+  const [aperte] = await db
+    .select({ chf: sql<number>`coalesce(sum(${giftOrders.amountChf}), 0)` })
+    .from(giftOrders)
+    .where(and(eq(giftOrders.viaFattura, true), isNull(giftOrders.fatturaPagataAt)));
   const [att] = await db.select({ n: count() }).from(giftCodes).where(isNotNull(giftCodes.redeemedAt));
   const [car] = await db
     .select({ n: count(), q: sql<number>`coalesce(sum(${cardOrders.quantity}), 0)` })
@@ -153,7 +157,7 @@ export async function andamento(db: Database, now = new Date()): Promise<Andamen
     rinnovi: clienti.filter((c) => (c.stato === 'attivo' || c.stato === 'in-ritardo') && entro(30)(c)).sort(perData),
     inGrazia: clienti.filter((c) => c.stato === 'grazia').sort(perData),
     ultimiIscritti: [...clienti].sort((a, b) => b.iscrittoIl.getTime() - a.iscrittoIl.getTime()).slice(0, 10),
-    regali: { ordiniPagati: Number(reg?.ordini ?? 0), codiciVenduti: Number(reg?.codici ?? 0), codiciAttivati: Number(att?.n ?? 0), incassoChf: Number(reg?.chf ?? 0) },
+    regali: { ordiniPagati: Number(reg?.ordini ?? 0), codiciVenduti: Number(reg?.codici ?? 0), codiciAttivati: Number(att?.n ?? 0), incassoChf: Number(reg?.chf ?? 0), daIncassareChf: Number(aperte?.chf ?? 0) },
     carte: { daSpedire: Number(car?.n ?? 0), carteDaSpedire: Number(car?.q ?? 0) },
     aperture: { daVerificare: Number(ape?.n ?? 0) },
   };

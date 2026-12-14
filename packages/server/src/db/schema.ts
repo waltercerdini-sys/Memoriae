@@ -506,7 +506,14 @@ export const giftOrders = pgTable('gift_orders', {
   buyerEmail: text('buyer_email').notNull(),
   quantity: integer('quantity').notNull(),
   amountChf: integer('amount_chf').notNull(),
+  /** Codici emessi e validi (pagamento online ricevuto, oppure ordine su fattura registrato dall'operatore). */
   paidAt: timestamp('paid_at', { withTimezone: true }),
+  /** Ordine di uno studio, pagato con fattura: i codici valgono subito, il pagamento arriva dopo. */
+  viaFattura: boolean('via_fattura').notNull().default(false),
+  /** Quando la fattura è stata pagata (solo per gli ordini su fattura). */
+  fatturaPagataAt: timestamp('fattura_pagata_at', { withTimezone: true }),
+  /** Nota dell'operatore: numero di fattura, referente, accordi. */
+  nota: text('nota'),
   createdAt: createdAt(),
 });
 
@@ -518,5 +525,7 @@ export const giftCodes = pgTable('gift_codes', {
     .references(() => giftOrders.id, { onDelete: 'cascade' }),
   redeemedBy: uuid('redeemed_by').references(() => users.id, { onDelete: 'set null' }),
   redeemedAt: timestamp('redeemed_at', { withTimezone: true }),
+  /** Bloccato dall'operatore (fattura non pagata, codice perso): non si può più attivare. */
+  bloccatoAt: timestamp('bloccato_at', { withTimezone: true }),
   createdAt: createdAt(),
 });

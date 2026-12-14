@@ -304,6 +304,18 @@ export interface ClienteAndamento {
   disdetto: boolean;
 }
 
+export interface OrdineFattura {
+  id: string;
+  studio: string;
+  email: string;
+  quantita: number;
+  chf: number;
+  nota: string | null;
+  creatoIl: string;
+  fatturaPagataIl: string | null;
+  codici: { codice: string; usatoIl: string | null; bloccatoIl: string | null; collegamento: string }[];
+}
+
 export interface Andamento {
   generatoIl: string;
   iscritti: { oggi: number; settimana: number; mese: number; totale: number; comeFiducia: number };
@@ -313,7 +325,7 @@ export interface Andamento {
   rinnovi: ClienteAndamento[];
   inGrazia: ClienteAndamento[];
   ultimiIscritti: ClienteAndamento[];
-  regali: { ordiniPagati: number; codiciVenduti: number; codiciAttivati: number; incassoChf: number };
+  regali: { ordiniPagati: number; codiciVenduti: number; codiciAttivati: number; incassoChf: number; daIncassareChf: number };
   carte: { daSpedire: number; carteDaSpedire: number };
   aperture: { daVerificare: number };
 }
@@ -323,6 +335,12 @@ export const api = {
   registrazioneOpzioni: (nome: string, email: string, provenienza?: string) =>
     call<{ challengeId: string; opzioni: PublicKeyCredentialCreationOptionsJSONLike }>('POST', '/v1/registrazione/opzioni', { nome, email, provenienza }),
   andamento: () => call<Andamento>('GET', '/v1/operatore/andamento'),
+  regaliFattura: () => call<{ chfCadauno: number; ordini: OrdineFattura[] }>('GET', '/v1/operatore/regali'),
+  nuovoOrdineFattura: (d: { studio: string; email: string; quantita: number; chfCadauno?: number; nota?: string; mandaEmail: boolean }) =>
+    call<{ id: string; codici: string[] }>('POST', '/v1/operatore/regali', d),
+  mandaCodiciStudio: (id: string) => call<{ ok: true; mandati: number }>('POST', `/v1/operatore/regali/${id}/manda`),
+  fatturaPagata: (id: string, pagato: boolean) => call<{ ok: true }>('POST', `/v1/operatore/regali/${id}/pagato`, { pagato }),
+  bloccaCodici: (id: string, bloccato: boolean, codici?: string[]) => call<{ ok: true; cambiati: number }>('POST', `/v1/operatore/regali/${id}/blocca`, { bloccato, codici }),
   provenienze: () => call<{ provenienze: { da: string; iscritti: number; ultimo: string }[] }>('GET', '/v1/operatore/provenienze'),
   registrazioneVerifica: (challengeId: string, risposta: unknown) =>
     call<{ utente: Utente; credentialId: string; haCassaforte: boolean }>('POST', '/v1/registrazione/verifica', { challengeId, risposta }),

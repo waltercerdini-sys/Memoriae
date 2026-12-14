@@ -45,6 +45,58 @@ export function guidaInizia(appOrigin: string): string {
   return 'https://memoriae.ch/inizia';
 }
 
+/** Crea `quantita` codici nuovi per un ordine (un codice che esiste già si rifà). */
+async function emettiCodici(db: Database, orderId: string, quantita: number): Promise<string[]> {
+  const codici: string[] = [];
+  while (codici.length < quantita) {
+    const c = nuovoCodiceRegalo();
+    const r = await db.insert(giftCodes).values({ code: c, orderId }).onConflictDoNothing().returning({ code: giftCodes.code });
+    if (r.length) codici.push(c);
+  }
+  return codici;
+}
+
+/**
+ * Regali su fattura: uno studio ordina i codici per e-mail, l'operatore registra l'ordine e i codici valgono subito.
+ * Il pagamento della fattura si segna dopo; i codici non usati si possono bloccare se la fattura non viene pagata.
+ */
+export async function creaOrdineFattura(
+  db: Database,
+  d: { studio: string; email: string; quantita: number; chfCadauno: number; nota?: string | null; operatore: string },
+): Promise<{ id: string; codici: string[] }> {
+  const [o] = await db
+    .insert(giftOrders)
+    .values({
+      buyerName: d.studio,
+      buyerEmail: d.email,
+      quantity: d.quantita,
+      amountChf: d.quantita * d.chfCadauno,
+      paidAt: new Date(),
+      viaFattura: true,
+      nota: d.nota ?? null,
+    })
+    .returning();
+  const codici = await emettiCodici(db, o!.id, d.quantita);
+  await db.insert(auditLog).values({ actor: d.operatore, action: 'regali-su-fattura', details: { ordine: o!.id, quantita: d.quantita, chf: o!.amountChf } });
+  return { id: o!.id, codici };
+}
+
+/** E-mail allo studio con i codici, pronti da copiare nei biglietti d'auguri o da inoltrare ai clienti. */
+export async function mandaCodiciStudio(mailer: Mailer, appOrigin: string, o: { buyerName: string; buyerEmail: string; amountChf: number }, codici: string[]) {
+  await mailer.send({
+    to: o.buyerEmail,
+    subject: codici.length === 1 ? 'MEMORIAE in regalo – il vostro codice' : `MEMORIAE in regalo – i vostri ${codici.length} codici`,
+    text:
+      `Gentili signore e signori,\n\ngrazie per l'ordine di ${o.buyerName}. La fattura (CHF ${o.amountChf}, IVA inclusa) vi arriva a parte.\n\n` +
+      `Ogni codice vale un anno di MEMORIAE (piano Essenziale) per un vostro cliente, dal giorno in cui lo attiva:\n\n` +
+      codici.map((c) => `  ${c}   →   ${appOrigin}/?regalo=${c}`).join('\n') +
+      `\n\nCome si usa: il cliente apre il collegamento (oppure va su ${paginaRegalo(appOrigin)} e scrive il codice), ` +
+      `crea la propria cassaforte e il regalo si attiva da solo, senza nessun dato di pagamento. Lo studio non vede nulla dei dati del cliente.\n\n` +
+      `Potete copiare ogni codice in un biglietto d'auguri oppure inoltrare il collegamento per e-mail. Ogni codice si usa una sola volta.\n\n` +
+      `Per qualsiasi domanda: info@memoriae.ch\n\nCordiali saluti\nIl team di MEMORIAE`,
+  });
+}
+
 /** Pagamento ricevuto: si creano i codici e si mandano a chi ha regalato. Una sola volta per ordine. */
 export async function markGiftOrderPaid(db: Database, mailer: Mailer, appOrigin: string, orderId: string): Promise<boolean> {
   const [o] = await db
@@ -53,12 +105,7 @@ export async function markGiftOrderPaid(db: Database, mailer: Mailer, appOrigin:
     .where(and(eq(giftOrders.id, orderId), isNull(giftOrders.paidAt)))
     .returning();
   if (!o) return false;
-  const codici: string[] = [];
-  while (codici.length < o.quantity) {
-    const c = nuovoCodiceRegalo();
-    const r = await db.insert(giftCodes).values({ code: c, orderId: o.id }).onConflictDoNothing().returning({ code: giftCodes.code });
-    if (r.length) codici.push(c);
-  }
+  const codici = await emettiCodici(db, o.id, o.quantity);
   await db.insert(auditLog).values({ actor: 'fornitore-pagamenti', action: 'regali-pagati', details: { ordine: o.id, quantita: o.quantity } });
   await mailer.send({
     to: o.buyerEmail,
@@ -83,12 +130,13 @@ export async function riscattaCodice(db: Database, userId: string, testo: string
   if (!codice) return { ok: false, errore: 'Il codice non è scritto bene: controlla le 8 lettere e cifre dopo «RG».' };
   return db.transaction(async (tx) => {
     const [c] = await tx
-      .select({ code: giftCodes.code, redeemedAt: giftCodes.redeemedAt, paidAt: giftOrders.paidAt })
+      .select({ code: giftCodes.code, redeemedAt: giftCodes.redeemedAt, bloccatoAt: giftCodes.bloccatoAt, paidAt: giftOrders.paidAt })
       .from(giftCodes)
       .innerJoin(giftOrders, eq(giftOrders.id, giftCodes.orderId))
       .where(eq(giftCodes.code, codice));
     if (!c || !c.paidAt) return { ok: false as const, errore: 'Questo codice non esiste. Controlla di averlo scritto giusto.' };
     if (c.redeemedAt) return { ok: false as const, errore: 'Questo codice è già stato usato.' };
+    if (c.bloccatoAt) return { ok: false as const, errore: 'Questo codice non è più valido. Chiedi a chi te l\'ha regalato, oppure scrivi a info@memoriae.ch.' };
     const s = await ensureSubscription(tx as unknown as Database, userId);
     if (s.plan === 'vita' && s.status === 'attivo') {
       return { ok: false as const, errore: 'MEMORIAE è già tua a vita: il codice puoi regalarlo a un\'altra persona.' };
@@ -103,7 +151,7 @@ export async function riscattaCodice(db: Database, userId: string, testo: string
     const preso = await tx
       .update(giftCodes)
       .set({ redeemedBy: userId, redeemedAt: now })
-      .where(and(eq(giftCodes.code, codice), isNull(giftCodes.redeemedAt)))
+      .where(and(eq(giftCodes.code, codice), isNull(giftCodes.redeemedAt), isNull(giftCodes.bloccatoAt)))
       .returning({ code: giftCodes.code });
     if (!preso.length) return { ok: false as const, errore: 'Questo codice è già stato usato.' };
     await tx

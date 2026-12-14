@@ -155,6 +155,13 @@
       "when": 1796391781665,
       "tag": "0021_vita",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797237942351,
+      "tag": "0022_regali_fattura",
+      "breakpoints": true
     }
   ]
 }

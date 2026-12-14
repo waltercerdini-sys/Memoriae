@@ -76,9 +76,10 @@ describe('andamento commerciale per l\'operatore', () => {
   });
 
   it('il riepilogo parte una volta al giorno, dopo le 8 ora svizzera', async () => {
-    const presto = new Date('2026-12-07T06:30:00Z'); // 7:30 a Zurigo
-    const dopo = new Date('2026-12-07T07:15:00Z'); // 8:15 a Zurigo
-    expect(oraSvizzera(presto)).toEqual({ giorno: '2026-12-07', ora: 7 });
+    const oggi = new Date().toISOString().slice(0, 10); // i clienti di prova sono creati rispetto a oggi
+    const presto = new Date(`${oggi}T06:30:00Z`); // 7:30 a Zurigo (in inverno)
+    const dopo = new Date(`${oggi}T07:15:00Z`); // 8:15 a Zurigo
+    expect(oraSvizzera(new Date('2026-12-07T06:30:00Z'))).toEqual({ giorno: '2026-12-07', ora: 7 });
     const ctx = { db, mailer, appOrigin: 'https://app.memoriae.ch', operatori: ['op.and@example.ch'] };
     const prima = mailer.sent.length;
     expect(await riepilogoOperatori(ctx, presto)).toBe(0);

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { OperatoreCarte } from './CartaMemoriae';
+import { RegaliFattura } from './RegaliFattura';
 import { api, type Andamento as DatiAndamento, type ClienteAndamento, type SchedaDaRicontrollare, type CasoOperatore } from './api';
 import { salvaBytes } from './apertura';
 
@@ -45,6 +46,7 @@ export function Operatore({ prova }: { prova: boolean }) {
       )}
       {errore && <p className="avviso">{errore}</p>}
       <Andamento />
+      <RegaliFattura />
       <h2>Da verificare ({aperti.length})</h2>
       {aperti.length === 0 && <p className="tenue">Nessuna richiesta in sospeso.</p>}
       {aperti.map((c) => (
@@ -189,7 +191,7 @@ function Andamento() {
       )}
       <Clienti titolo="Ultimi iscritti" righe={a.ultimiIscritti} colonnaData="Iscritto il" dataIscrizione />
       <p className="tenue">
-        Regali: {a.regali.codiciVenduti} venduti ({chf(a.regali.incassoChf)}), {a.regali.codiciAttivati} attivati. Ogni mattina alle 8 ricevi questo
+        Regali: {a.regali.codiciVenduti} pagati ({chf(a.regali.incassoChf)}), {a.regali.codiciAttivati} attivati{a.regali.daIncassareChf > 0 && `, ${chf(a.regali.daIncassareChf)} di fatture da incassare`}. Ogni mattina alle 8 ricevi questo
         riepilogo per e-mail.
       </p>
     </section>
