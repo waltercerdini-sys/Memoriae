@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api, ApiError, type Utente } from './api';
 import { aggiungiAccesso, apriConCodiceRecupero } from './vault';
-import { createPasskey, prfOnly } from './webauthn';
+import { createPasskey, messaggioPasskey, prfOnly } from './webauthn';
 
 /**
  * Recupero dell'accesso (passkey persa o nuovo dispositivo):
@@ -30,7 +30,7 @@ export function Recupero(p: { onFatto: (vaultId: string, vaultKey: Uint8Array, u
       setCampo2('');
     } catch (e) {
       const msg = e instanceof ApiError || e instanceof Error ? e.message : String(e);
-      setErrore(msg.includes('NotAllowedError') ? 'Operazione annullata o non consentita dal dispositivo.' : msg);
+      setErrore(messaggioPasskey(e, 'creazione') ?? msg);
     } finally {
       setOccupato(false);
     }

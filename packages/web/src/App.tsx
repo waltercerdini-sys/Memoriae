@@ -9,7 +9,7 @@ import { Recupero } from './Recupero';
 import { VisoreDocumento } from './VisoreDocumento';
 import { PulsanteAiuto, useAiuto, type PaginaAiuto } from './aiuto';
 import { apriConPasskey, apriConPassword, creaCassaforte, metodoPer, type SegretoAccesso } from './vault';
-import { createPasskey, passkeysSupported, prfOnly, usePasskey } from './webauthn';
+import { createPasskey, messaggioPasskey, passkeysSupported, prfOnly, usePasskey } from './webauthn';
 import { DoveSalvarePasskey } from './passkeyGuida';
 import { leggiProvenienza } from './provenienza';
 import { codiceRegaloInSospeso } from './regalo';
@@ -116,7 +116,7 @@ export function App() {
       await fn();
     } catch (e) {
       const msg = e instanceof ApiError || e instanceof Error ? e.message : String(e);
-      setErrore(msg.includes('NotAllowedError') || msg.includes('annullat') ? 'Operazione annullata o non consentita dal dispositivo.' : msg);
+      setErrore(messaggioPasskey(e, s.nome === 'registrazione' ? 'creazione' : 'accesso') ?? msg);
     } finally {
       setOccupato(false);
     }

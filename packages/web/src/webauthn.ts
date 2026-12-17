@@ -135,3 +135,22 @@ export async function prfOnly(credentialId: string): Promise<Uint8Array | null> 
   const r = await usePasskey({ challenge: b64url.encode(challenge), userVerification: 'required' }, credentialId);
   return r.prf;
 }
+
+/**
+ * Messaggio in italiano per gli errori delle passkey: il browser li dà in inglese
+ * («The request is not allowed…») e il nome dell'errore non è nel testo.
+ */
+export function messaggioPasskey(e: unknown, fase: 'accesso' | 'creazione' = 'accesso'): string | null {
+  const nome = e instanceof DOMException || e instanceof Error ? e.name : '';
+  const testo = e instanceof Error ? e.message : String(e);
+  if (nome === 'NotAllowedError' || /not allowed|annullat/i.test(testo)) {
+    return fase === 'creazione'
+      ? 'La passkey non è stata creata: la finestra è stata chiusa o il tempo è scaduto. Premi di nuovo il pulsante e conferma con Face ID, l’impronta o il PIN del dispositivo.'
+      : 'Non è stato possibile aprire con la passkey: la finestra è stata chiusa, il tempo è scaduto, oppure la passkey non è su questo dispositivo. ' +
+          'Premi di nuovo «Accedi con la passkey». Se la passkey è sul telefono, nella finestra scegli «Usa un telefono o un tablet» e inquadra il codice QR con il telefono. ' +
+          'Se non la trovi più, usa «Ho perso la passkey o ho cambiato dispositivo».';
+  }
+  if (nome === 'InvalidStateError') return 'Su questo dispositivo c’è già una passkey per MEMORIAE: usa «Accedi con la passkey».';
+  if (nome === 'SecurityError') return 'Il browser non permette la passkey su questa pagina. Apri MEMORIAE da app.memoriae.ch, senza altri indirizzi.';
+  return null;
+}
