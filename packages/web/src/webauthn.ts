@@ -26,10 +26,16 @@ const b64url = {
 };
 
 /** Sale fisso dell'estensione PRF per MEMORIAE: stessa passkey → stesso segreto. */
+let saltPronto: Uint8Array | null = null;
 async function prfSalt(): Promise<Uint8Array> {
+  if (saltPronto) return saltPronto;
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('memoriae-prf-v1'));
-  return new Uint8Array(digest);
+  saltPronto = new Uint8Array(digest);
+  return saltPronto;
 }
+// Calcolato subito: così, al clic, la richiesta della passkey parte senza attese.
+// Safari rifiuta la passkey («not allowed») se tra il clic e la richiesta passa troppo tempo.
+if (typeof crypto !== 'undefined' && crypto.subtle) void prfSalt();
 
 export function passkeysSupported(): boolean {
   return typeof window !== 'undefined' && !!window.PublicKeyCredential && !!navigator.credentials;
@@ -52,7 +58,7 @@ export interface RegistrationResult {
 }
 
 export async function createPasskey(o: PublicKeyCredentialCreationOptionsJSONLike): Promise<RegistrationResult> {
-  const salt = await prfSalt();
+  const salt = saltPronto ?? (await prfSalt());
   const cred = (await navigator.credentials.create({
     publicKey: {
       challenge: b64url.decode(o.challenge),
@@ -96,7 +102,7 @@ export interface AssertionResult {
 
 /** Firma una sfida e, se possibile, ottiene il segreto PRF nello stesso gesto. */
 export async function usePasskey(o: PublicKeyCredentialRequestOptionsJSONLike, onlyCredentialId?: string): Promise<AssertionResult> {
-  const salt = await prfSalt();
+  const salt = saltPronto ?? (await prfSalt());
   const allow = onlyCredentialId ? [{ type: 'public-key' as const, id: b64url.decode(onlyCredentialId) }] : (o.allowCredentials ?? []).map((c) => ({ type: 'public-key' as const, id: b64url.decode(c.id) }));
   const cred = (await navigator.credentials.get({
     publicKey: {

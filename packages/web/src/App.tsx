@@ -1,5 +1,5 @@
 import { GRATUITO_PER_FIDUCIA, spiegazioneInvito, titoloInvito } from './invitoTesti';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { NOME_PIANO, pianoScelto } from './pianoScelto';
 import { api, ApiError, type Utente } from './api';
 import { Inventario, type InvitoInSospeso } from './Inventario';
@@ -139,9 +139,29 @@ export function App() {
       else setS({ nome: 'password-nuova', credentialId: reg.credentialId });
     });
 
+  // Le opzioni d'accesso si chiedono al server prima del clic: così la richiesta della passkey parte
+  // subito dentro il clic. Safari sul Mac la rifiuta («not allowed») se nel frattempo aspetta la rete.
+  const opzioniPronte = useRef<{ dati: Awaited<ReturnType<typeof api.accessoOpzioni>>; at: number } | null>(null);
+  const preparaAccesso = useCallback(() => {
+    api
+      .accessoOpzioni()
+      .then((dati) => (opzioniPronte.current = { dati, at: Date.now() }))
+      .catch(() => (opzioniPronte.current = null));
+  }, []);
+  useEffect(() => {
+    if (s.nome !== 'accesso') return;
+    preparaAccesso();
+    const t = setInterval(preparaAccesso, 3 * 60 * 1000);
+    return () => clearInterval(t);
+  }, [s.nome, preparaAccesso]);
+
   const accedi = () =>
     esegui(async () => {
-      const { challengeId, opzioni } = await api.accessoOpzioni();
+      const pronte = opzioniPronte.current && Date.now() - opzioniPronte.current.at < 4 * 60 * 1000 ? opzioniPronte.current.dati : null;
+      opzioniPronte.current = null;
+      const prossimo = setTimeout(preparaAccesso, 1500); // una sfida si usa una volta: la prossima è già pronta se serve riprovare
+      void prossimo;
+      const { challengeId, opzioni } = pronte ?? (await api.accessoOpzioni());
       const a = await usePasskey(opzioni);
       const r = await api.accessoVerifica(challengeId, a.risposta);
       setUtente(r.utente);
