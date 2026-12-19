@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>MEMORIAE – prova della passkey</title>
+<style>
+  body { font: 18px/1.45 -apple-system, system-ui, sans-serif; max-width: 720px; margin: 0 auto; padding: 24px 16px; color: #1c2623; background: #f7f4ec; }
+  h1 { font-size: 26px; margin: 0 0 8px; }
+  p { margin: 8px 0; }
+  button { font: inherit; display: block; width: 100%; text-align: left; margin: 12px 0 4px; padding: 14px 16px; border-radius: 10px; border: 0; background: #2f6b57; color: #fff; cursor: pointer; }
+  .esito { font-family: ui-monospace, Menlo, monospace; font-size: 15px; white-space: pre-wrap; background: #fff; border-radius: 8px; padding: 8px 12px; min-height: 1.4em; }
+  .ok { color: #1e6b2f; } .no { color: #a3271c; }
+  #riepilogo { margin-top: 24px; }
+</style>
+</head>
+<body>
+<h1>Prova della passkey</h1>
+<p>Questa pagina non apre la cassaforte e non fa accessi: chiede solo la passkey in quattro modi, per capire quale accetta questo browser.</p>
+<p>Premi i pulsanti <b>uno alla volta, in ordine</b>, e conferma ogni volta con Touch ID. Alla fine fai una schermata di tutta la pagina.</p>
+
+<div id="info" class="esito"></div>
+
+<button data-prova="1">1. Passkey semplice (come il sito di prova)</button>
+<div class="esito" id="e1"></div>
+<button data-prova="2">2. Passkey con verifica obbligatoria</button>
+<div class="esito" id="e2"></div>
+<button data-prova="3">3. Passkey con l'estensione PRF (come MEMORIAE)</button>
+<div class="esito" id="e3"></div>
+<button data-prova="4">4. Estensione PRF con verifica «preferita»</button>
+<div class="esito" id="e4"></div>
+
+<script>
+(function () {
+  var host = location.hostname;
+  var rpId = /(^|\.)memoriae\.ch$/.test(host) ? 'memoriae.ch' : host;
+  var salt = null;
+  crypto.subtle.digest('SHA-256', new TextEncoder().encode('memoriae-prf-v1')).then(function (d) { salt = new Uint8Array(d); });
+
+  var info = document.getElementById('info');
+  info.textContent = 'Browser: ' + navigator.userAgent + '\nrpId: ' + rpId;
+  if (window.PublicKeyCredential && PublicKeyCredential.getClientCapabilities) {
+    PublicKeyCredential.getClientCapabilities().then(function (c) {
+      info.textContent += '\nPRF dichiarata dal browser: ' + (c['extension:prf'] === true ? 'sì' : c['extension:prf'] === false ? 'no' : 'non indicata');
+    }).catch(function () {});
+  }
+
+  function richiesta(n) {
+    var challenge = crypto.getRandomValues(new Uint8Array(32));
+    var pk = { challenge: challenge, rpId: rpId, timeout: 60000, allowCredentials: [] };
+    if (n === 2 || n === 3) pk.userVerification = 'required';
+    if (n === 4) pk.userVerification = 'preferred';
+    if (n === 3 || n === 4) pk.extensions = { prf: { eval: { first: salt } } };
+    return pk;
+  }
+
+  document.querySelectorAll('button[data-prova]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var n = Number(b.getAttribute('data-prova'));
+      var out = document.getElementById('e' + n);
+      out.className = 'esito';
+      out.textContent = 'in corso…';
+      var t0 = Date.now();
+      navigator.credentials.get({ publicKey: richiesta(n) }).then(function (cred) {
+        var ext = cred.getClientExtensionResults ? cred.getClientExtensionResults() : {};
+        var prf = ext && ext.prf;
+        var prfTxt = n >= 3 ? ('\nPRF: ' + (prf && prf.results && prf.results.first ? 'ricevuto' : 'NON ricevuto') + ' ' + JSON.stringify(prf ? { enabled: prf.enabled } : null)) : '';
+        out.className = 'esito ok';
+        out.textContent = 'OK (' + (Date.now() - t0) + ' ms)' + prfTxt;
+      }).catch(function (e) {
+        out.className = 'esito no';
+        out.textContent = 'ERRORE ' + (e && e.name) + ' (' + (Date.now() - t0) + ' ms)\n' + (e && e.message);
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>
