@@ -150,6 +150,10 @@ export function messaggioPasskey(e: unknown, fase: 'accesso' | 'creazione' = 'ac
   const nome = e instanceof DOMException || e instanceof Error ? e.name : '';
   const testo = e instanceof Error ? e.message : String(e);
   if (nome === 'NotAllowedError' || /not allowed|annullat/i.test(testo)) {
+    if (safariSuMac()) {
+      return 'Safari non ha completato la conferma della passkey. Su alcuni Mac senza Touch ID il Safari più recente si ferma dopo «Continua». ' +
+        'Usa MEMORIAE con Chrome su questo Mac (la stessa passkey funziona), oppure dal tuo iPhone. Se la finestra chiedeva una password, riprova e scrivi quella del Mac.';
+    }
     return fase === 'creazione'
       ? 'La passkey non è stata creata: la finestra è stata chiusa o il tempo è scaduto. Premi di nuovo il pulsante e conferma con Face ID, l’impronta o il PIN del dispositivo.'
       : 'Non è stato possibile aprire con la passkey: la finestra è stata chiusa, il tempo è scaduto, oppure la passkey non è su questo dispositivo. ' +
@@ -159,4 +163,13 @@ export function messaggioPasskey(e: unknown, fase: 'accesso' | 'creazione' = 'ac
   if (nome === 'InvalidStateError') return 'Su questo dispositivo c’è già una passkey per MEMORIAE: usa «Accedi con la passkey».';
   if (nome === 'SecurityError') return 'Il browser non permette la passkey su questa pagina. Apri MEMORIAE da app.memoriae.ch, senza altri indirizzi.';
   return null;
+}
+
+/** Safari sul Mac (non un iPad, che si presenta come Mac ma ha il tocco). */
+function safariSuMac(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent;
+  const safari = /Safari\//.test(ua) && !/Chrome|Chromium|CriOS|Edg|FxiOS|OPR|Firefox/.test(ua);
+  const mac = /Macintosh/.test(ua) && !(navigator.maxTouchPoints > 1);
+  return safari && mac;
 }
