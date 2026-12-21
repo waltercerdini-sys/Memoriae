@@ -10,6 +10,7 @@ import { activationRoutes, type ActivationOptions } from './routes/activation';
 import { authRoutes } from './routes/auth';
 import { billingRoutes, trialCheckoutFactory } from './routes/billing';
 import { TrialProvider, type PaymentProvider } from './payments/provider';
+import { avvioRoutes } from './routes/avvio';
 import { checkinRoutes } from './routes/checkin';
 import { ricordiRoutes } from './routes/ricordi';
 import { cardRoutes } from './routes/cards';
@@ -97,6 +98,7 @@ export function buildApp({ db, passkeys, blobs, mailer, custody, appOrigin, cook
   app.register(recoveryRoutes, { db, passkeys, mailer, cookieSecure });
   app.register(personRoutes, { db, mailer, custody, appOrigin });
   app.register(checkinRoutes, { db });
+  app.register(avvioRoutes, { db });
   app.register(ricordiRoutes, { db });
   const pagamenti = payments ?? new TrialProvider(trialCheckoutFactory(db), appOrigin);
   app.register(billingRoutes, { db, mailer, appOrigin, payments: pagamenti });

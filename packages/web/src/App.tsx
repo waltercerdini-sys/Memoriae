@@ -10,6 +10,7 @@ import { VisoreDocumento } from './VisoreDocumento';
 import { PulsanteAiuto, useAiuto, type PaginaAiuto } from './aiuto';
 import { apriConPasskey, apriConPassword, creaCassaforte, metodoPer, type SegretoAccesso } from './vault';
 import { createPasskey, messaggioPasskey, passkeysSupported, prfOnly, usePasskey } from './webauthn';
+import { dispositivo, indirizzoPerTelefono, qrSvg, sbloccoIntegrato, segnaPasso, suTelefono } from './avvio';
 import { DoveSalvarePasskey } from './passkeyGuida';
 import { leggiProvenienza } from './provenienza';
 import { codiceRegaloInSospeso } from './regalo';
@@ -124,13 +125,18 @@ export function App() {
 
   async function completaCreazione(segreto: SegretoAccesso) {
     const { vaultId, vaultKey, codiceRecupero } = await creaCassaforte(segreto);
+    segnaPasso('creata');
     setS({ nome: 'codice', codice: codiceRecupero, vaultId, vaultKey });
   }
 
   const registra = (nome: string, email: string) =>
     esegui(async () => {
       const { challengeId, opzioni } = await api.registrazioneOpzioni(nome, email, leggiProvenienza());
-      const reg = await createPasskey(opzioni);
+      segnaPasso('passkey');
+      const reg = await createPasskey(opzioni).catch((e: unknown) => {
+        segnaPasso('errore');
+        throw e;
+      });
       const r = await api.registrazioneVerifica(challengeId, reg.risposta);
       setUtente(r.utente);
       // Il segreto della passkey: subito, oppure con un secondo tocco.
@@ -274,7 +280,7 @@ export function App() {
           </div>
         )}
         {s.nome === 'benvenuto' && (
-          <Benvenuto supportato={passkeysSupported()} onCrea={() => setS({ nome: 'registrazione' })} onAccedi={() => setS({ nome: 'accesso' })} />
+          <Benvenuto supportato={passkeysSupported()} onCrea={() => { segnaPasso('modulo'); setS({ nome: 'registrazione' }); }} onAccedi={() => setS({ nome: 'accesso' })} />
         )}
         {s.nome === 'registrazione' && <Registrazione occupato={occupato} onInvia={registra} onIndietro={() => setS({ nome: 'benvenuto' })} />}
         {s.nome === 'password-nuova' && (
@@ -331,6 +337,7 @@ export function App() {
 }
 
 function Benvenuto(p: { supportato: boolean; onCrea: () => void; onAccedi: () => void }) {
+  useEffect(() => segnaPasso('benvenuto'), []);
   return (
     <section className="passo">
       <h1>La tua vita digitale, in ordine</h1>
@@ -360,7 +367,44 @@ function Benvenuto(p: { supportato: boolean; onCrea: () => void; onAccedi: () =>
       <button className="secondario" onClick={p.onAccedi} disabled={!p.supportato}>
         Ho già una cassaforte
       </button>
+      {!suTelefono() && <ContinuaSulTelefono />}
     </section>
+  );
+}
+
+/** Sul computer: codice QR per continuare sul telefono, dove la passkey si crea con Face ID o l'impronta. */
+function ContinuaSulTelefono(p: { titolo?: string }) {
+  const svg = qrSvg(indirizzoPerTelefono(leggiProvenienza()));
+  return (
+    <div className="riquadro qr-telefono">
+      <div className="qr-immagine" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />
+      <div>
+        <strong>{p.titolo ?? 'Preferisci usare il telefono?'}</strong>
+        <p>
+          Inquadra questo codice con la fotocamera del telefono: MEMORIAE si apre lì, e la passkey si crea con Face ID o con l'impronta. È il modo più
+          semplice.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/** Safari su un Mac senza sblocco integrato: la passkey rischia di fermarsi dopo «Continua». Lo diciamo prima. */
+function AvvisoSafariMac() {
+  const [mostra, setMostra] = useState(false);
+  useEffect(() => {
+    if (dispositivo() !== 'mac-safari') return;
+    sbloccoIntegrato().then((si) => setMostra(si === false));
+  }, []);
+  if (!mostra) return null;
+  return (
+    <>
+      <p className="avviso">
+        <strong>Su questo Mac ti consigliamo un'altra strada.</strong> Il Mac non ha Touch ID, e con questa versione di Safari la creazione della passkey spesso si ferma dopo
+        «Continua». Apri <strong>app.memoriae.ch</strong> con <strong>Chrome</strong> su questo Mac, oppure usa il telefono con il codice qui sotto.
+      </p>
+      <ContinuaSulTelefono titolo="Continua sul telefono" />
+    </>
   );
 }
 
@@ -376,6 +420,7 @@ function Registrazione(p: { occupato: boolean; onInvia: (nome: string, email: st
       }}
     >
       <h1>Crea la tua cassaforte</h1>
+      <AvvisoSafariMac />
       <label>
         Nome e cognome
         <input value={nome} onChange={(e) => setNome(e.target.value)} required autoComplete="name" />

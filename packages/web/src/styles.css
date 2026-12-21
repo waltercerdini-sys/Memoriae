@@ -1121,3 +1121,32 @@ label.carica-file:focus-within {
 .tabella-scorre .tabella td:not(:first-child), .tabella-scorre .tabella th { white-space: nowrap; }
 .tabella-scorre .tabella td:first-child { min-width: 13rem; }
 .tabella-scorre .tabella td:first-child a { font-size: 0.85rem; overflow-wrap: anywhere; }
+
+.qr-telefono {
+  flex-direction: row;
+  align-items: center;
+  gap: 18px;
+  margin-top: 8px;
+}
+.qr-telefono p {
+  margin: 4px 0 0;
+}
+.qr-immagine {
+  flex: none;
+  width: 116px;
+  height: 116px;
+  background: #fff;
+  border-radius: 8px;
+  padding: 4px;
+}
+.qr-immagine svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+@media (max-width: 480px) {
+  .qr-telefono {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

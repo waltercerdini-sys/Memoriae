@@ -48,6 +48,8 @@ export const users = pgTable('users', {
   memoriesReminderSentAt: timestamp('memories_reminder_sent_at', { withTimezone: true }),
   /** Da dove è arrivato (collegamento ?da=… di una fiduciaria, di un notaio, di una campagna). */
   source: text('source'),
+  /** E-mail «ti sei fermato?» mandata a chi non ha finito di attivare MEMORIAE (una sola volta). */
+  startHelpSentAt: timestamp('start_help_sent_at', { withTimezone: true }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (t) => [uniqueIndex('users_email_idx').on(t.email)]);
@@ -529,3 +531,14 @@ export const giftCodes = pgTable('gift_codes', {
   bloccatoAt: timestamp('bloccato_at', { withTimezone: true }),
   createdAt: createdAt(),
 });
+
+/**
+ * Passi dell'attivazione, contati in forma anonima (giorno, passo, tipo di dispositivo): nessun nome,
+ * nessun indirizzo IP, nessun identificativo. Servono a capire dove le persone si fermano.
+ */
+export const startEvents = pgTable('start_events', {
+  day: text('day').notNull(),
+  step: text('step').notNull(),
+  device: text('device').notNull(),
+  n: integer('n').notNull().default(0),
+}, (t) => [uniqueIndex('start_events_idx').on(t.day, t.step, t.device)]);

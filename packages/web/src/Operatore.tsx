@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { OperatoreCarte } from './CartaMemoriae';
 import { RegaliFattura } from './RegaliFattura';
-import { api, type Andamento as DatiAndamento, type ClienteAndamento, type SchedaDaRicontrollare, type CasoOperatore } from './api';
+import { api, type Andamento as DatiAndamento, type ClienteAndamento, type SchedaDaRicontrollare, type CasoOperatore, type PassoAvvio, type StatoAvvio } from './api';
 import { salvaBytes } from './apertura';
 
 const data = (s: string) => new Date(s).toLocaleString('it-CH', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -189,12 +189,112 @@ function Andamento() {
           colonnaData="Scaduto il"
         />
       )}
+      <Avvio s={a.avvio} />
       <Clienti titolo="Ultimi iscritti" righe={a.ultimiIscritti} colonnaData="Iscritto il" dataIscrizione />
       <p className="tenue">
         Regali: {a.regali.codiciVenduti} pagati ({chf(a.regali.incassoChf)}), {a.regali.codiciAttivati} attivati{a.regali.daIncassareChf > 0 && `, ${chf(a.regali.daIncassareChf)} di fatture da incassare`}. Ogni mattina alle 8 ricevi questo
         riepilogo per e-mail.
       </p>
     </section>
+  );
+}
+
+const NOME_DISPOSITIVO: Record<string, string> = {
+  iphone: 'iPhone',
+  ipad: 'iPad',
+  android: 'Android',
+  'mac-safari': 'Mac, Safari',
+  'mac-chrome': 'Mac, Chrome',
+  'mac-altro': 'Mac, altro browser',
+  windows: 'Windows',
+  altro: 'Altro',
+};
+const FASE_AVVIO = { passkey: 'fermo alla passkey', cassaforte: 'passkey fatta, cassaforte no', vuota: 'cassaforte vuota' } as const;
+
+/** Dove si fermano le persone che provano ad attivare MEMORIAE, e chi è rimasto a metà. */
+function Avvio({ s }: { s: StatoAvvio }) {
+  const colonne: [PassoAvvio, string][] = [
+    ['benvenuto', 'Aprono l\'app'],
+    ['modulo', 'Premono «Crea»'],
+    ['passkey', 'Arrivano alla passkey'],
+    ['errore', 'Errori passkey'],
+    ['creata', 'Cassaforte creata'],
+  ];
+  return (
+    <div className="riquadro">
+      <h3>Attivazione negli ultimi {s.giorni} giorni</h3>
+      <p className="tenue">Conteggi anonimi: dicono a che punto le persone si fermano, e con quale dispositivo.</p>
+      {s.perDispositivo.length === 0 ? (
+        <p className="tenue">Ancora nessun dato: i conteggi partono da questo aggiornamento.</p>
+      ) : (
+        <div className="tabella-scorre">
+          <table className="tabella">
+            <thead>
+              <tr>
+                <th>Dispositivo</th>
+                {colonne.map(([k, t]) => (
+                  <th key={k}>{t}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {s.perDispositivo.map((r) => (
+                <tr key={r.dispositivo}>
+                  <td>{NOME_DISPOSITIVO[r.dispositivo] ?? r.dispositivo}</td>
+                  {colonne.map(([k]) => (
+                    <td key={k}>{r.passi[k] || ''}</td>
+                  ))}
+                </tr>
+              ))}
+              <tr>
+                <td>
+                  <strong>Totale</strong>
+                </td>
+                {colonne.map(([k]) => (
+                  <td key={k}>
+                    <strong>{s.totali[k]}</strong>
+                  </td>
+                ))}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      )}
+      <h3>Rimasti a metà, ultimi 30 giorni ({s.aMeta.length})</h3>
+      <p className="tenue">
+        Hanno lasciato nome ed e-mail ma non hanno finito. Dopo 3 giorni ricevono da soli un'unica e-mail di aiuto; una tua parola di persona vale di più.
+      </p>
+      {s.aMeta.length === 0 ? (
+        <p className="tenue">Nessuno: tutti quelli che hanno cominciato sono arrivati in fondo.</p>
+      ) : (
+        <div className="tabella-scorre">
+          <table className="tabella">
+            <thead>
+              <tr>
+                <th>Nome</th>
+                <th>Iniziato il</th>
+                <th>Dove si è fermato</th>
+                <th>E-mail di aiuto</th>
+              </tr>
+            </thead>
+            <tbody>
+              {s.aMeta.map((u) => (
+                <tr key={u.email}>
+                  <td>
+                    {u.nome}
+                    <br />
+                    <a href={`mailto:${u.email}`}>{u.email}</a>
+                  </td>
+                  <td>{breve(u.iscrittoIl)}</td>
+                  <td>{FASE_AVVIO[u.fase]}</td>
+                  <td>{u.aiutoInviato ? 'mandata' : ''}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
   );
 }
 

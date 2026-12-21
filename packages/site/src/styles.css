@@ -798,3 +798,15 @@ mark.da-completare {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.riquadro-insieme {
+  margin: 0;
+  max-width: 72ch;
+  background: var(--salvia);
+  border-radius: 14px;
+  padding: 16px 20px;
+  line-height: 1.55;
+}
+.video-attiva .piccolo {
+  margin: 0;
+}

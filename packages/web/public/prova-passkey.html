@@ -45,6 +45,11 @@
       info.textContent += '\nPRF dichiarata dal browser: ' + (c['extension:prf'] === true ? 'sì' : c['extension:prf'] === false ? 'no' : 'non indicata');
     }).catch(function () {});
   }
+  if (window.PublicKeyCredential && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) {
+    PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(function (si) {
+      info.textContent += '\nSblocco integrato (Touch ID, Face ID, Windows Hello): ' + (si ? 'sì' : 'no');
+    }).catch(function () {});
+  }
 
   function richiesta(n) {
     var challenge = crypto.getRandomValues(new Uint8Array(32));

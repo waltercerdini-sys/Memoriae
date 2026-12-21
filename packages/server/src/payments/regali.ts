@@ -34,6 +34,11 @@ export function paginaRegalo(appOrigin: string): string {
   return guidaInizia(appOrigin).replace(/\/inizia$/, '/regalo');
 }
 
+/** Guida di una pagina da stampare (PDF sul sito). */
+export function guidaPdf(appOrigin: string): string {
+  return guidaInizia(appOrigin).replace(/\/inizia$/, '/guida-memoriae.pdf');
+}
+
 /** Pagina «Come cominciare» del sito: app.memoriae.ch → memoriae.ch/inizia. */
 export function guidaInizia(appOrigin: string): string {
   try {
@@ -93,6 +98,8 @@ export async function mandaCodiciStudio(mailer: Mailer, appOrigin: string, o: { 
       `\n\nCome si usa: il cliente apre il collegamento (oppure va su ${paginaRegalo(appOrigin)} e scrive il codice), ` +
       `crea la propria cassaforte e il regalo si attiva da solo, senza nessun dato di pagamento. Lo studio non vede nulla dei dati del cliente.\n\n` +
       `Potete copiare ogni codice in un biglietto d'auguri oppure inoltrare il collegamento per e-mail. Ogni codice si usa una sola volta.\n\n` +
+      `Per i clienti c'è una guida di una pagina da stampare e allegare al biglietto, con il codice QR per il telefono: ${guidaPdf(appOrigin)}\n` +
+      `E due video da un minuto su come si attiva: ${guidaInizia(appOrigin)}\n\n` +
       `Per qualsiasi domanda: info@memoriae.ch\n\nCordiali saluti\nIl team di MEMORIAE`,
   });
 }
@@ -117,7 +124,8 @@ export async function markGiftOrderPaid(db: Database, mailer: Mailer, appOrigin:
       `\n\nCome si usa: chi riceve il regalo apre il collegamento (oppure va su ${paginaRegalo(appOrigin)} e scrive il codice), ` +
       `crea la propria cassaforte e il regalo si attiva automaticamente. Non serve nessun dato di pagamento.\n\n` +
       `Puoi stampare il codice in un biglietto o inoltrare il collegamento per e-mail. Ogni codice si usa una sola volta.\n\n` +
-      `Per chi lo riceve c'è una guida semplice, passo per passo: ${guidaInizia(appOrigin)}`,
+      `Per chi lo riceve c'è una guida semplice, passo per passo, con due video da un minuto: ${guidaInizia(appOrigin)}\n\n` +
+      `Un consiglio: se regali MEMORIAE a un genitore o a un nonno, attivatelo insieme. Bastano dieci minuti sul suo telefono.`,
   });
   return true;
 }

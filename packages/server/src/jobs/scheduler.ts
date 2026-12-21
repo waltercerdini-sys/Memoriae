@@ -7,7 +7,8 @@ import type { Mailer } from '../mail/mailer';
 import { checkinTokenHash } from '../routes/checkin';
 import { protezioneAttiva, trialReminders } from '../payments/subscriptions';
 import { graziaJob } from '../payments/grazia';
-import { riepilogoOperatori } from '../payments/andamento';
+import { oraSvizzera, riepilogoOperatori } from '../payments/andamento';
+import { aiutoAvvio } from '../domain/avvio';
 import type { BlobStore } from '../storage/blobs';
 import type { KeyCustody } from '../storage/custody';
 import { notifyDueLetters } from './lettere';
@@ -41,10 +42,11 @@ export interface JobReport {
   ricordi: number;
   scadenze: number;
   riepilogo: number;
+  aiutoAvvio: number;
 }
 
 export async function runJobs(ctx: JobContext, now = new Date()): Promise<JobReport> {
-  const report: JobReport = { promemoria: 0, avvisiFiduciari: 0, rilasci: 0, avvisiPiano: 0, lettere: 0, catalogo: 0, ricordi: 0, scadenze: 0, riepilogo: 0 };
+  const report: JobReport = { promemoria: 0, avvisiFiduciari: 0, rilasci: 0, avvisiPiano: 0, lettere: 0, catalogo: 0, ricordi: 0, scadenze: 0, riepilogo: 0, aiutoAvvio: 0 };
   const { db, mailer, appOrigin } = ctx;
 
   const rows = await db
@@ -100,6 +102,9 @@ export async function runJobs(ctx: JobContext, now = new Date()): Promise<JobRep
   report.scadenze = g.avvisi + g.avvisiFiducia + g.preavvisi + g.svuotate;
   report.lettere = await notifyDueLetters(ctx, now);
   report.ricordi = await memoriesReminders(db, mailer, appOrigin, now);
+  // Il messaggio di aiuto parte solo di giorno, ora svizzera.
+  const ora = oraSvizzera(now).ora;
+  if (ora >= 9 && ora < 19) report.aiutoAvvio = await aiutoAvvio(db, mailer, appOrigin, now);
   if (ctx.catalogo) report.catalogo = await checkProviderSources({ db, mailer, appOrigin, ...ctx.catalogo }, now);
   if (ctx.operatori?.length) report.riepilogo = await riepilogoOperatori({ db, mailer, appOrigin, operatori: ctx.operatori }, now);
   return report;
@@ -113,7 +118,7 @@ export function startScheduler(ctx: JobContext, intervalMs: number, log: (msg: s
     running = true;
     try {
       const r = await runJobs(ctx);
-      if (r.promemoria || r.avvisiFiduciari || r.rilasci || r.avvisiPiano || r.lettere || r.catalogo || r.ricordi || r.riepilogo) log(`Lavori periodici: ${JSON.stringify(r)}`);
+      if (r.promemoria || r.avvisiFiduciari || r.rilasci || r.avvisiPiano || r.lettere || r.catalogo || r.ricordi || r.riepilogo || r.aiutoAvvio) log(`Lavori periodici: ${JSON.stringify(r)}`);
     } catch (e) {
       log(`Errore nei lavori periodici: ${(e as Error).message}`);
     } finally {

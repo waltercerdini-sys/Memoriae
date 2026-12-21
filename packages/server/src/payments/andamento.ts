@@ -4,6 +4,7 @@ import { activationCases, auditLog, cardOrders, giftCodes, giftOrders, items, pe
 import type { Mailer } from '../mail/mailer';
 import { PIANO_VITA, PLANS } from './provider';
 import { GRACE_DAYS, TRIAL_DAYS, fineCopertura } from './subscriptions';
+import { statoAvvio, type StatoAvvio } from '../domain/avvio';
 
 /**
  * Andamento commerciale per l'operatore: iscritti, piani, prove in scadenza, rinnovi, regali, carte.
@@ -43,6 +44,8 @@ export interface Andamento {
   regali: { ordiniPagati: number; codiciVenduti: number; codiciAttivati: number; incassoChf: number; daIncassareChf: number };
   carte: { daSpedire: number; carteDaSpedire: number };
   aperture: { daVerificare: number };
+  /** Dove si fermano le persone durante l'attivazione (ultimi 7 giorni) e chi è rimasto a metà. */
+  avvio: StatoAvvio;
 }
 
 /** Giorno e ora a Zurigo (il riepilogo parte la mattina, ora svizzera). */
@@ -160,6 +163,7 @@ export async function andamento(db: Database, now = new Date()): Promise<Andamen
     regali: { ordiniPagati: Number(reg?.ordini ?? 0), codiciVenduti: Number(reg?.codici ?? 0), codiciAttivati: Number(att?.n ?? 0), incassoChf: Number(reg?.chf ?? 0), daIncassareChf: Number(aperte?.chf ?? 0) },
     carte: { daSpedire: Number(car?.n ?? 0), carteDaSpedire: Number(car?.q ?? 0) },
     aperture: { daVerificare: Number(ape?.n ?? 0) },
+    avvio: await statoAvvio(db, now),
   };
 }
 
@@ -190,6 +194,16 @@ export function testoRiepilogo(a: Andamento, appOrigin: string): { subject: stri
   if (a.proveInScadenza.length) parti.push(`Prove che finiscono entro 7 giorni (da contattare):\n${a.proveInScadenza.map((c) => riga(c, ` · fine prova ${giorno(c.data)}`)).join('\n')}`);
   const disdetti = a.rinnovi.filter((c) => c.disdetto);
   if (disdetti.length) parti.push(`Non rinnoveranno (rinnovo disattivato):\n${disdetti.map((c) => riga(c, ` · scade ${giorno(c.data)}`)).join('\n')}`);
+  const av = a.avvio;
+  if (av.totali.benvenuto || av.totali.modulo) {
+    parti.push(
+      `Attivazione negli ultimi 7 giorni: ${av.totali.benvenuto} hanno aperto l'app, ${av.totali.modulo} hanno premuto «Crea la tua cassaforte», ` +
+        `${av.totali.passkey} sono arrivati alla passkey, ${av.totali.errore} errori, ${av.totali.creata} cassaforti create.`,
+    );
+  }
+  const FASE = { passkey: 'fermo alla passkey', cassaforte: 'passkey fatta, cassaforte non creata', vuota: 'cassaforte vuota' } as const;
+  const nuoviAMeta = av.aMeta.filter((u) => u.iscrittoIl.getTime() >= a.generatoIl.getTime() - 7 * DAY && u.fase !== 'vuota');
+  if (nuoviAMeta.length) parti.push(`Rimasti a metà (si possono aiutare):\n${nuoviAMeta.map((u) => `- ${u.nome} <${u.email}> · ${FASE[u.fase]}`).join('\n')}`);
   const daFare: string[] = [];
   if (a.carte.daSpedire) daFare.push(a.carte.carteDaSpedire === 1 ? '1 Carta da spedire' : `${a.carte.carteDaSpedire} Carte da spedire (${a.carte.daSpedire} ordini)`);
   if (a.aperture.daVerificare) daFare.push(`${a.aperture.daVerificare} richieste di apertura da verificare`);

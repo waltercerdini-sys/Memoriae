@@ -328,6 +328,15 @@ export interface Andamento {
   regali: { ordiniPagati: number; codiciVenduti: number; codiciAttivati: number; incassoChf: number; daIncassareChf: number };
   carte: { daSpedire: number; carteDaSpedire: number };
   aperture: { daVerificare: number };
+  avvio: StatoAvvio;
+}
+
+export type PassoAvvio = 'benvenuto' | 'modulo' | 'passkey' | 'errore' | 'creata';
+export interface StatoAvvio {
+  giorni: number;
+  perDispositivo: { dispositivo: string; passi: Record<PassoAvvio, number> }[];
+  totali: Record<PassoAvvio, number>;
+  aMeta: { nome: string; email: string; iscrittoIl: string; fase: 'passkey' | 'cassaforte' | 'vuota'; aiutoInviato: boolean }[];
 }
 
 export const api = {
