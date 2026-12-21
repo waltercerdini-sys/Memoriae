@@ -209,26 +209,29 @@ const NOME_DISPOSITIVO: Record<string, string> = {
   windows: 'Windows',
   altro: 'Altro',
 };
-const FASE_AVVIO = { passkey: 'fermo alla passkey', cassaforte: 'passkey fatta, cassaforte no', vuota: 'cassaforte vuota' } as const;
+const FASE_AVVIO = { passkey: 'passkey', cassaforte: 'cassaforte da creare', vuota: 'cassaforte vuota' } as const;
 
 /** Dove si fermano le persone che provano ad attivare MEMORIAE, e chi è rimasto a metà. */
 function Avvio({ s }: { s: StatoAvvio }) {
   const colonne: [PassoAvvio, string][] = [
-    ['benvenuto', 'Aprono l\'app'],
-    ['modulo', 'Premono «Crea»'],
-    ['passkey', 'Arrivano alla passkey'],
-    ['errore', 'Errori passkey'],
-    ['creata', 'Cassaforte creata'],
+    ['benvenuto', 'Aprono'],
+    ['modulo', '«Crea»'],
+    ['passkey', 'Passkey'],
+    ['errore', 'Errori'],
+    ['creata', 'Create'],
   ];
   return (
     <div className="riquadro">
       <h3>Attivazione negli ultimi {s.giorni} giorni</h3>
-      <p className="tenue">Conteggi anonimi: dicono a che punto le persone si fermano, e con quale dispositivo.</p>
+      <p className="tenue">
+        Conteggi anonimi, per dispositivo: quanti <strong>aprono</strong> l'app, premono <strong>«Crea»</strong>, arrivano alla <strong>passkey</strong>, hanno un{' '}
+        <strong>errore</strong> e hanno la cassaforte <strong>creata</strong>.
+      </p>
       {s.perDispositivo.length === 0 ? (
         <p className="tenue">Ancora nessun dato: i conteggi partono da questo aggiornamento.</p>
       ) : (
         <div className="tabella-scorre">
-          <table className="tabella">
+          <table className="tabella compatta">
             <thead>
               <tr>
                 <th>Dispositivo</th>
@@ -268,13 +271,13 @@ function Avvio({ s }: { s: StatoAvvio }) {
         <p className="tenue">Nessuno: tutti quelli che hanno cominciato sono arrivati in fondo.</p>
       ) : (
         <div className="tabella-scorre">
-          <table className="tabella">
+          <table className="tabella compatta">
             <thead>
               <tr>
                 <th>Nome</th>
-                <th>Iniziato il</th>
-                <th>Dove si è fermato</th>
-                <th>E-mail di aiuto</th>
+                <th>Iniziato</th>
+                <th>Fermo a</th>
+                <th>Aiuto</th>
               </tr>
             </thead>
             <tbody>
@@ -287,7 +290,7 @@ function Avvio({ s }: { s: StatoAvvio }) {
                   </td>
                   <td>{breve(u.iscrittoIl)}</td>
                   <td>{FASE_AVVIO[u.fase]}</td>
-                  <td>{u.aiutoInviato ? 'mandata' : ''}</td>
+                  <td>{u.aiutoInviato ? 'e-mail mandata' : ''}</td>
                 </tr>
               ))}
             </tbody>
@@ -317,7 +320,7 @@ function Clienti(props: { titolo: string; spiegazione?: string; vuoto?: string; 
         <p className="tenue">{props.vuoto ?? 'Nessuno.'}</p>
       ) : (
         <div className="tabella-scorre">
-          <table className="tabella">
+          <table className="tabella compatta">
             <thead>
               <tr>
                 <th>Nome</th>

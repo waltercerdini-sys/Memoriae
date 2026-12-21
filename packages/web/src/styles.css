@@ -1150,3 +1150,8 @@ label.carica-file:focus-within {
     align-items: flex-start;
   }
 }
+
+/* Tabelle strette dell'avvio: stanno nel riquadro anche su schermi piccoli */
+.tabella-scorre .tabella.compatta th, .tabella-scorre .tabella.compatta td { white-space: normal; }
+.tabella-scorre .tabella.compatta td:first-child { min-width: 8rem; }
+.tabella.compatta th:not(:first-child), .tabella.compatta td:not(:first-child) { font-variant-numeric: tabular-nums; }
