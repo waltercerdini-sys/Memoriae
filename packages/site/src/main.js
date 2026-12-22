@@ -42,6 +42,28 @@ try {
 // nessun identificativo: un contatore per giorno e ora sul nostro server (vedi la privacy).
 (() => {
   try {
+    // I dispositivi di chi gestisce MEMORIAE non vanno contati: memoriae.ch/?non-contarmi lo ricorda
+    // su questo browser (memoriae.ch/?conta-di-nuovo lo annulla).
+    const q = new URLSearchParams(window.location.search);
+    if (q.has('non-contarmi') || q.has('conta-di-nuovo')) {
+      const escludi = q.has('non-contarmi');
+      if (escludi) localStorage.setItem('memoriae-non-contare', '1');
+      else localStorage.removeItem('memoriae-non-contare');
+      const avviso = document.createElement('div');
+      avviso.textContent = escludi
+        ? 'Fatto: le visite da questo browser non vengono più contate.'
+        : 'Fatto: le visite da questo browser vengono di nuovo contate.';
+      avviso.setAttribute('role', 'status');
+      avviso.style.cssText =
+        'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#23362f;color:#fff;padding:12px 20px;border-radius:12px;font-weight:700;z-index:99;max-width:90vw;text-align:center';
+      document.body.append(avviso);
+      setTimeout(() => avviso.remove(), 6000);
+    }
+    if (localStorage.getItem('memoriae-non-contare')) return;
+  } catch {
+    /* archivio del browser non disponibile: si conta normalmente */
+  }
+  try {
     const appLink = [...document.querySelectorAll('a[href]')]
       .map((a) => new URL(a.href, window.location.href))
       .find((u) => u.host !== window.location.host && (u.hostname.startsWith('app.') || u.port === '5173'));

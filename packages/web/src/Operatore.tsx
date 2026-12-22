@@ -3,6 +3,7 @@ import { OperatoreCarte } from './CartaMemoriae';
 import { RegaliFattura } from './RegaliFattura';
 import { api, type Andamento as DatiAndamento, type ClienteAndamento, type SchedaDaRicontrollare, type CasoOperatore, type PassoAvvio, type StatoAvvio, type StatoVisite } from './api';
 import { salvaBytes } from './apertura';
+import { nonContareQuestoDispositivo } from './avvio';
 
 const data = (s: string) => new Date(s).toLocaleString('it-CH', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 const STATI: Record<CasoOperatore['stato'], string> = {
@@ -16,6 +17,8 @@ const STATI: Record<CasoOperatore['stato'], string> = {
 
 /** Pannello dell'operatore MEMORIAE: verifica umana di ogni richiesta d'apertura. */
 export function Operatore({ prova }: { prova: boolean }) {
+  // Chi apre la scheda Operatore è chi gestisce MEMORIAE: da qui in poi questo dispositivo non conta nell'attivazione.
+  useEffect(() => nonContareQuestoDispositivo(), []);
   const [casi, setCasi] = useState<CasoOperatore[] | null>(null);
   const [errore, setErrore] = useState<string | null>(null);
   const [note, setNote] = useState<Record<string, string>>({});

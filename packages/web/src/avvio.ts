@@ -28,7 +28,21 @@ export function suTelefono(): boolean {
 }
 
 /** Conta un passo, in forma anonima. Non blocca mai nulla: se non riesce, pazienza. */
+/** I dispositivi dell'operatore non vengono contati (si segna da solo aprendo la scheda Operatore). */
+export function nonContareQuestoDispositivo(): void {
+  try {
+    localStorage.setItem('memoriae-non-contare', '1');
+  } catch {
+    /* archivio del browser non disponibile */
+  }
+}
+
 export function segnaPasso(passo: PassoAvvio): void {
+  try {
+    if (localStorage.getItem('memoriae-non-contare')) return;
+  } catch {
+    /* archivio del browser non disponibile */
+  }
   try {
     if (passo === 'benvenuto') {
       // Una volta per visita.
