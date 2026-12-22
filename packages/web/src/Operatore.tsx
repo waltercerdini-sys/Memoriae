@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { OperatoreCarte } from './CartaMemoriae';
 import { RegaliFattura } from './RegaliFattura';
-import { api, type Andamento as DatiAndamento, type ClienteAndamento, type SchedaDaRicontrollare, type CasoOperatore, type PassoAvvio, type StatoAvvio } from './api';
+import { api, type Andamento as DatiAndamento, type ClienteAndamento, type SchedaDaRicontrollare, type CasoOperatore, type PassoAvvio, type StatoAvvio, type StatoVisite } from './api';
 import { salvaBytes } from './apertura';
 
 const data = (s: string) => new Date(s).toLocaleString('it-CH', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -189,6 +189,7 @@ function Andamento() {
           colonnaData="Scaduto il"
         />
       )}
+      <Sito s={a.sito} />
       <Avvio s={a.avvio} />
       <Clienti titolo="Ultimi iscritti" righe={a.ultimiIscritti} colonnaData="Iscritto il" dataIscrizione />
       <p className="tenue">
@@ -210,6 +211,110 @@ const NOME_DISPOSITIVO: Record<string, string> = {
   altro: 'Altro',
 };
 const FASE_AVVIO = { passkey: 'passkey', cassaforte: 'cassaforte da creare', vuota: 'cassaforte vuota' } as const;
+
+const NOME_PROVENIENZA: Record<string, string> = {
+  diretto: 'Indirizzo scritto (radio, passaparola, WhatsApp)',
+  ricerca: 'Google e altri motori di ricerca',
+  facebook: 'Facebook e Instagram',
+  linkedin: 'LinkedIn',
+  app: "Dall'app",
+  'altro-sito': 'Altri siti',
+};
+const NOME_PAGINA: Record<string, string> = {
+  home: 'Pagina principale',
+  inizia: 'Come cominciare',
+  professionisti: 'Professionisti',
+  regalo: 'Regalo',
+  privacy: 'Privacy',
+  condizioni: "Condizioni d'uso",
+  'note-legali': 'Note legali',
+  'guida-pdf': 'Guida PDF scaricata',
+};
+
+/** Visite al sito memoriae.ch: dicono se la radio e gli altri canali portano gente, anche se poi nessuno si iscrive. */
+function Sito({ s }: { s: StatoVisite }) {
+  const giornoBreve = (g: string) => new Date(`${g}T12:00:00`).toLocaleDateString('it-CH', { weekday: 'short', day: 'numeric', month: 'short' });
+  const max = Math.max(1, ...s.perOra);
+  const fasce = s.perOra.map((n, h) => ({ h, n })).filter((x) => x.h >= 6 && x.h <= 23);
+  return (
+    <div className="riquadro">
+      <h3>Visite al sito memoriae.ch, ultimi {s.giorni} giorni</h3>
+      <p className="tenue">
+        Conteggi anonimi, senza cookie. Una visita è una persona che arriva sul sito (anche tu, se lo apri); le pagine sono tutte quelle che guarda.
+      </p>
+      {s.visite === 0 ? (
+        <p className="tenue">Ancora nessuna visita contata: i conteggi partono da questo aggiornamento.</p>
+      ) : (
+        <>
+          <div className="tabella-scorre">
+            <table className="tabella compatta">
+              <thead>
+                <tr>
+                  <th>Giorno</th>
+                  <th>Visite</th>
+                  <th>Pagine</th>
+                </tr>
+              </thead>
+              <tbody>
+                {s.perGiorno.map((g) => (
+                  <tr key={g.giorno}>
+                    <td>{giornoBreve(g.giorno)}</td>
+                    <td>{g.visite || ''}</td>
+                    <td>{g.pagine || ''}</td>
+                  </tr>
+                ))}
+                <tr>
+                  <td>
+                    <strong>Totale</strong>
+                  </td>
+                  <td>
+                    <strong>{s.visite}</strong>
+                  </td>
+                  <td>
+                    <strong>{s.pagine}</strong>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <h4>Da dove arrivano</h4>
+          <ul className="elenco-semplice">
+            {s.perProvenienza.map((p) => (
+              <li key={p.provenienza}>
+                {NOME_PROVENIENZA[p.provenienza] ?? `Collegamento «${p.provenienza}»`}: <strong>{p.visite}</strong>
+              </li>
+            ))}
+          </ul>
+          <h4>A che ora (gli spot vanno in onda soprattutto tra le 7 e le 11:30)</h4>
+          <div className="ore" role="img" aria-label="Visite per ora del giorno">
+            {fasce.map((x) => (
+              <div key={x.h} className="ora" title={`${x.h}:00–${x.h}:59: ${x.n} visite`}>
+                <div className="barra-ora" style={{ height: `${(x.n / max) * 100}%` }} />
+                <span>{x.h}</span>
+              </div>
+            ))}
+          </div>
+          <h4>Pagine più viste</h4>
+          <ul className="elenco-semplice">
+            {s.perPagina.map((p) => (
+              <li key={p.pagina}>
+                {NOME_PAGINA[p.pagina] ?? p.pagina}: <strong>{p.viste}</strong>
+              </li>
+            ))}
+          </ul>
+          <h4>Con che cosa</h4>
+          <ul className="elenco-semplice">
+            {s.perDispositivo.map((d) => (
+              <li key={d.dispositivo}>
+                {NOME_DISPOSITIVO[d.dispositivo] ?? d.dispositivo}: <strong>{d.visite}</strong>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  );
+}
 
 /** Dove si fermano le persone che provano ad attivare MEMORIAE, e chi è rimasto a metà. */
 function Avvio({ s }: { s: StatoAvvio }) {

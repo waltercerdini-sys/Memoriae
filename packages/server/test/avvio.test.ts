@@ -81,6 +81,32 @@ describe('Avvio: passi anonimi e aiuto a chi si ferma', () => {
     expect((await statoAvvio(db, now)).aMeta.find((u) => u.email === 'fermo@example.ch')!.aiutoInviato).toBe(true);
   });
 
+  it('conta le visite al sito, anche mandate come testo semplice da un altro dominio', async () => {
+    const visita = (corpo: object, tipo = 'text/plain') =>
+      app.inject({ method: 'POST', url: '/v1/visita', headers: { 'content-type': tipo, origin: 'https://memoriae.ch' }, payload: JSON.stringify(corpo) });
+    expect((await visita({ tipo: 'ingresso', pagina: 'home', dispositivo: 'iphone' })).statusCode).toBe(204);
+    await visita({ tipo: 'pagina', pagina: 'home', dispositivo: 'iphone' });
+    await visita({ tipo: 'pagina', pagina: 'inizia', dispositivo: 'iphone' });
+    await visita({ tipo: 'ingresso', pagina: 'professionisti', da: 'Bervini', dispositivo: 'windows' }, 'application/json');
+    await visita({ tipo: 'pagina', pagina: 'professionisti', da: 'bervini', dispositivo: 'windows' });
+    await visita({ tipo: 'ingresso', pagina: 'home', da: '<script>', dispositivo: 'tostapane' });
+    expect((await visita({ tipo: 'ingresso', pagina: 'segreta' })).statusCode).toBe(400);
+    const r = await app.inject({ method: 'POST', url: '/v1/visita', headers: { 'content-type': 'text/plain' }, payload: 'non json' });
+    expect(r.statusCode).toBe(400);
+
+    const a = await andamento(db);
+    expect(a.sito.visite).toBe(3);
+    expect(a.sito.pagine).toBe(3);
+    expect(a.sito.perProvenienza).toEqual([
+      { provenienza: 'diretto', visite: 2 },
+      { provenienza: 'bervini', visite: 1 },
+    ]);
+    expect(a.sito.perDispositivo.find((d) => d.dispositivo === 'altro')!.visite).toBe(1);
+    expect(a.sito.perPagina.find((p) => p.pagina === 'inizia')!.viste).toBe(1);
+    expect(a.sito.perOra.reduce((x, y) => x + y, 0)).toBe(3);
+    expect(a.sito.perGiorno[0]!.visite).toBe(3);
+  });
+
   it('l\'andamento e il riepilogo del mattino mostrano l\'attivazione e chi si è fermato', async () => {
     const a = await andamento(db);
     expect(a.avvio.totali.benvenuto).toBe(2);

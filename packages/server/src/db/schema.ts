@@ -542,3 +542,18 @@ export const startEvents = pgTable('start_events', {
   device: text('device').notNull(),
   n: integer('n').notNull().default(0),
 }, (t) => [uniqueIndex('start_events_idx').on(t.day, t.step, t.device)]);
+
+/**
+ * Visite al sito memoriae.ch, contate in forma anonima: giorno, ora svizzera, pagina, provenienza
+ * (sigla ?da=, motore di ricerca, social o «diretto») e tipo di dispositivo. Nessun cookie, IP o identificativo.
+ * kind = 'ingresso' (prima pagina di una visita) oppure 'pagina' (ogni pagina vista).
+ */
+export const siteVisits = pgTable('site_visits', {
+  day: text('day').notNull(),
+  hour: integer('hour').notNull(),
+  kind: text('kind').notNull(),
+  page: text('page').notNull(),
+  source: text('source').notNull(),
+  device: text('device').notNull(),
+  n: integer('n').notNull().default(0),
+}, (t) => [uniqueIndex('site_visits_idx').on(t.day, t.hour, t.kind, t.page, t.source, t.device)]);

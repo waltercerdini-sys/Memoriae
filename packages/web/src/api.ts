@@ -329,6 +329,18 @@ export interface Andamento {
   carte: { daSpedire: number; carteDaSpedire: number };
   aperture: { daVerificare: number };
   avvio: StatoAvvio;
+  sito: StatoVisite;
+}
+
+export interface StatoVisite {
+  giorni: number;
+  perGiorno: { giorno: string; visite: number; pagine: number }[];
+  perProvenienza: { provenienza: string; visite: number }[];
+  perPagina: { pagina: string; viste: number }[];
+  perOra: number[];
+  perDispositivo: { dispositivo: string; visite: number }[];
+  visite: number;
+  pagine: number;
 }
 
 export type PassoAvvio = 'benvenuto' | 'modulo' | 'passkey' | 'errore' | 'creata';

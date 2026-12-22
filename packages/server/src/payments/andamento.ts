@@ -5,6 +5,7 @@ import type { Mailer } from '../mail/mailer';
 import { PIANO_VITA, PLANS } from './provider';
 import { GRACE_DAYS, TRIAL_DAYS, fineCopertura } from './subscriptions';
 import { statoAvvio, type StatoAvvio } from '../domain/avvio';
+import { statoVisite, type StatoVisite } from '../domain/visite';
 
 /**
  * Andamento commerciale per l'operatore: iscritti, piani, prove in scadenza, rinnovi, regali, carte.
@@ -46,6 +47,8 @@ export interface Andamento {
   aperture: { daVerificare: number };
   /** Dove si fermano le persone durante l'attivazione (ultimi 7 giorni) e chi è rimasto a metà. */
   avvio: StatoAvvio;
+  /** Visite al sito memoriae.ch negli ultimi 7 giorni (anonime). */
+  sito: StatoVisite;
 }
 
 /** Giorno e ora a Zurigo (il riepilogo parte la mattina, ora svizzera). */
@@ -164,6 +167,7 @@ export async function andamento(db: Database, now = new Date()): Promise<Andamen
     carte: { daSpedire: Number(car?.n ?? 0), carteDaSpedire: Number(car?.q ?? 0) },
     aperture: { daVerificare: Number(ape?.n ?? 0) },
     avvio: await statoAvvio(db, now),
+    sito: await statoVisite(db, now),
   };
 }
 
@@ -194,6 +198,11 @@ export function testoRiepilogo(a: Andamento, appOrigin: string): { subject: stri
   if (a.proveInScadenza.length) parti.push(`Prove che finiscono entro 7 giorni (da contattare):\n${a.proveInScadenza.map((c) => riga(c, ` · fine prova ${giorno(c.data)}`)).join('\n')}`);
   const disdetti = a.rinnovi.filter((c) => c.disdetto);
   if (disdetti.length) parti.push(`Non rinnoveranno (rinnovo disattivato):\n${disdetti.map((c) => riga(c, ` · scade ${giorno(c.data)}`)).join('\n')}`);
+  const sitoIeri = a.sito.perGiorno[1];
+  if (a.sito.visite) {
+    const fonti = a.sito.perProvenienza.slice(0, 4).map((p) => `${p.provenienza} ${p.visite}`).join(', ');
+    parti.push(`Sito memoriae.ch: ieri ${sitoIeri?.visite ?? 0} visite; negli ultimi 7 giorni ${a.sito.visite} visite e ${a.sito.pagine} pagine viste (${fonti}).`);
+  }
   const av = a.avvio;
   if (av.totali.benvenuto || av.totali.modulo) {
     parti.push(
