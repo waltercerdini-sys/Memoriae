@@ -1,6 +1,6 @@
 # MEMORIAE in produzione: server (API e lavori periodici) + app web e sito già compilati.
 # I file compilati vengono copiati all'avvio nel volume che Caddy pubblica (vedi deploy/avvio.sh).
-FROM node:22-bookworm-slim
+FROM mirror.gcr.io/library/node:22-bookworm-slim
 WORKDIR /app
 
 COPY package.json package-lock.json ./
