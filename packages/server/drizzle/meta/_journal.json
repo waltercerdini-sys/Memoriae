@@ -176,6 +176,13 @@
       "when": 1797954560150,
       "tag": "0024_visite_sito",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797954561150,
+      "tag": "0025_visite_senza_programmi",
+      "breakpoints": true
     }
   ]
 }

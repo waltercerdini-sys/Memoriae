@@ -114,15 +114,47 @@ try {
       navigator.sendBeacon(endpoint, new Blob([corpo], { type: 'text/plain' }));
     };
 
-    let nuova = true;
-    try {
-      nuova = !sessionStorage.getItem('memoriae-visita');
-      sessionStorage.setItem('memoriae-visita', '1');
-    } catch {
-      nuova = true;
-    }
-    if (nuova) manda('ingresso', pagina);
-    manda('pagina', pagina);
+    // Programmi automatici (motori di ricerca, anteprime dei link): non sono persone, non si contano.
+    if (navigator.webdriver || /bot|crawl|spider|slurp|headless|lighthouse|inspectiontool|preview|facebookexternalhit|embedly|pingdom|monitor/i.test(ua)) return;
+
+    // Una visita conta solo dopo 3 secondi con la pagina aperta e visibile: chi passa in un attimo non legge.
+    const conta = () => {
+      let nuova = true;
+      try {
+        nuova = !sessionStorage.getItem('memoriae-visita');
+        sessionStorage.setItem('memoriae-visita', '1');
+      } catch {
+        nuova = true;
+      }
+      if (nuova) manda('ingresso', pagina);
+      manda('pagina', pagina);
+    };
+    let visibile = 0;
+    let dal = document.visibilityState === 'visible' ? Date.now() : 0;
+    let fatto = false;
+    let timer = 0;
+    const prova = () => {
+      if (fatto) return;
+      const ora = Date.now();
+      const tot = visibile + (dal ? ora - dal : 0);
+      if (tot >= 3000) {
+        fatto = true;
+        conta();
+      } else if (dal) {
+        clearTimeout(timer);
+        timer = setTimeout(prova, 3000 - tot);
+      }
+    };
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        if (!dal) dal = Date.now();
+      } else if (dal) {
+        visibile += Date.now() - dal;
+        dal = 0;
+      }
+      prova();
+    });
+    prova();
 
     for (const a of document.querySelectorAll('a[href*="guida-memoriae.pdf"]')) {
       a.addEventListener('click', () => manda('pagina', 'guida-pdf'));
